@@ -249,6 +249,10 @@
                     <input type="range" id="sl-density" min="10" max="60" value="20" step="1" disabled>
                     <span id="drift-next"></span>
                 </div>
+                <div class="slider-container" title="How the next sounds are picked. Low: jump across the whole library. High: stay close (same folder, same session as what's playing). It also wanders a little by itself.">
+                    <label>Focus: <span id="val-focus" style="color:var(--text)">50</span> <span id="val-focus-now" style="opacity:.6"></span></label>
+                    <input type="range" id="sl-focus" min="0" max="100" value="50" step="1">
+                </div>
                 <div class="slider-container">
                     <label>Master Vol: <span id="val-master" style="color:var(--text)">0.70</span></label>
                     <input type="range" id="sl-master" min="0" max="1" value="0.7" step="0.01">
@@ -664,6 +668,7 @@
         });
 
         $('sl-density').addEventListener('input', (e) => { $('val-density').innerText = e.target.value; });
+        $('sl-focus').addEventListener('input', (e) => { $('val-focus').innerText = e.target.value; showFocus(); });
         $('sl-density').addEventListener('change', () => {
             // pull the next drift in if the slider was moved much shorter
             const maxWait = parseFloat($('sl-density').value) * 1.3 * 1000;
@@ -820,6 +825,8 @@
             removedFolders = {};
             allFiles.forEach(f => { (catFiles[f._cat] = catFiles[f._cat] || []).push(f); });
             bags = {};
+            catHeat = {};
+            grpHeat = {};
             Object.keys(catFiles).forEach(c => { bags[c] = []; });
             renderRoles();
             const cats = Object.keys(catFiles).length;
@@ -832,9 +839,12 @@
             const paths = files.map(f => fileKey(f).split('/'));
             const firstSegs = new Set(paths.map(p => (p.length > 1 ? p[0] : '')));
             const sharedRoot = firstSegs.size === 1 && !firstSegs.has('');
+            grpSize = {};
             files.forEach((f, i) => {
                 const rel = sharedRoot ? paths[i].slice(1) : paths[i];
                 f._cat = rel.length > 1 ? rel[0] : LOOSE;
+                f._grp = rel.length > 1 ? rel.slice(0, -1).join('/') : LOOSE;   // the exact subfolder (a session, a take)
+                grpSize[f._grp] = (grpSize[f._grp] || 0) + 1;
             });
         }
 
@@ -877,20 +887,75 @@
             return arr;
         }
 
-        // One shuffle-bag per folder: every file in a folder gets heard once before any of them repeats.
+        // ---------- picking: a folder first, then a file in it ----------
+        // - Folders weigh the square root of their size: big folders come up more, but don't take over.
+        //   Inside a folder, its subfolders (sessions, takes) are balanced the same way.
+        // - Folders and subfolders heard recently step back for a while (their "heat" cools with every pick).
+        // - A slowly wandering FOCUS shapes all of it: high = stay close (same folder, same session, what's
+        //   already playing), low = jump across the whole library. The Focus slider sets its centre.
+        // - One shuffle-bag per folder: every file in a folder gets heard once before any of them repeats.
+        let grpSize = {}, catHeat = {}, grpHeat = {}, focusWalk = 0;
+        const wpick = (items, weight) => {
+            const w = items.map(weight), total = w.reduce((a, b) => a + b, 0);
+            let r = Math.random() * total;
+            for (let i = 0; i < items.length; i++) if ((r -= w[i]) < 0) return items[i];
+            return items[items.length - 1];
+        };
+        function focusNow() {
+            const el = $('sl-focus');
+            return clamp((el ? parseFloat(el.value) / 100 : 0.5) + focusWalk, 0, 1);
+        }
+        function stepFocus() {
+            focusWalk = clamp(focusWalk * 0.92 + (Math.random() - 0.5) * 0.25, -0.4, 0.4);
+            showFocus();
+        }
+        function showFocus() {
+            const el = $('val-focus-now');
+            if (el) el.innerText = `now ${Math.round(focusNow() * 100)}`;
+        }
+        function noteDrawn(f) {
+            const i = bags[f._cat] ? bags[f._cat].indexOf(f) : -1;
+            if (i >= 0) bags[f._cat].splice(i, 1);
+            for (const k in catHeat) catHeat[k] *= 0.8;
+            for (const k in grpHeat) grpHeat[k] *= 0.8;
+            catHeat[f._cat] = (catHeat[f._cat] || 0) + 1;
+            grpHeat[f._grp] = (grpHeat[f._grp] || 0) + 1;
+            return f;
+        }
+        const playingFiles = () => activeTracks.filter(t => !t.dead).map(t => t.file);
+
         function drawFile(excludeKeys, okCat = () => true) {
-            const candidates = [];
+            const cats = [];
             Object.keys(catFiles).forEach(cat => {
                 if (!okCat(cat)) return;
                 const usable = () => bags[cat].filter(f => !excludeKeys.has(fileKey(f)));
                 let list = usable();
                 if (!list.length) { bags[cat] = shuffle([...catFiles[cat]]); list = usable(); }
-                candidates.push(...list);
+                if (list.length) cats.push({ cat, list });
             });
-            if (!candidates.length) return null;
-            const f = candidates[Math.floor(Math.random() * candidates.length)];
-            bags[f._cat].splice(bags[f._cat].indexOf(f), 1);
-            return f;
+            if (!cats.length) return null;
+            const fo = focusNow(), playing = countCats(activeTracks.filter(t => !t.dead));
+            const near = 0.25 + 1.5 * fo;        // < 1 avoids folders already playing, > 1 leans into them
+            const pick = wpick(cats, c => Math.sqrt(catFiles[c.cat].length)
+                / (1 + 3 * (1 - fo) * (catHeat[c.cat] || 0))
+                * Math.pow(near, playing[c.cat] || 0));
+            const f = wpick(pick.list, f => 1 / Math.sqrt(grpSize[f._grp] || 1)
+                / (1 + 2 * (1 - fo) * (grpHeat[f._grp] || 0)));
+            return noteDrawn(f);
+        }
+
+        // Another take from the same subfolder as something already in the mix (a related sound).
+        function drawSibling(excludeKeys, counts, nearFiles) {
+            const grps = [...new Set(nearFiles.map(f => f._grp))]
+                .filter(g => g !== LOOSE && (grpSize[g] || 0) > 1);
+            shuffle(grps);
+            for (const g of grps) {
+                const cat = g.split('/')[0];
+                if (!catFiles[cat] || !hasRoom(cat, counts)) continue;
+                const sib = catFiles[cat].filter(f => f._grp === g && !excludeKeys.has(fileKey(f)));
+                if (sib.length) return noteDrawn(sib[Math.floor(Math.random() * sib.length)]);
+            }
+            return null;
         }
 
         async function decodeFile(file) {
@@ -959,10 +1024,16 @@
 
         // Draws one file that fits the roles: folders under their minimum go first,
         // then the preferred folder (used so swaps usually replace like with like), then anything with room.
-        function drawFitting(excludeKeys, counts, preferCat = null) {
+        // nearFiles: what the new sound joins (default: what's playing now), for related-sound picks.
+        function drawFitting(excludeKeys, counts, preferCat = null, nearFiles = null) {
+            stepFocus();
             const needy = Object.keys(catFiles).filter(c => (counts[c] || 0) < ruleFor(c).min);
             if (needy.length) {
                 const f = drawFile(excludeKeys, c => needy.includes(c));
+                if (f) return f;
+            }
+            if (Math.random() < 0.3 * focusNow()) {
+                const f = drawSibling(excludeKeys, counts, nearFiles || playingFiles());
                 if (f) return f;
             }
             if (preferCat && hasRoom(preferCat, counts)) {
@@ -979,7 +1050,8 @@
             const target = Math.max(count, missingForMins(counts));
             const files = [];
             while (files.length < target) {
-                const f = drawFitting(avoid, counts) || drawFitting(chosen, counts);
+                const near = [...keep.map(t => t.file), ...files];
+                const f = drawFitting(avoid, counts, null, near) || drawFitting(chosen, counts, null, near);
                 if (!f) break;
                 files.push(f);
                 chosen.add(fileKey(f));
@@ -1443,7 +1515,8 @@
             const mixId = currentMixId;
             const counts = countCats(activeTracks.filter(t => t !== oldTrack));
             const exclude = new Set(activeTracks.map(t => fileKey(t.file)));
-            const file = drawFitting(exclude, counts, Math.random() < 0.7 ? oldTrack.cat : null);
+            // like-for-like swaps: rare when focus is low, common when it's high (35% in the middle)
+            const file = drawFitting(exclude, counts, Math.random() < 0.1 + 0.5 * focusNow() ? oldTrack.cat : null);
             if (!file) { if (!quiet) setStatus("No new files to swap!"); return false; }
             if (!quiet) setStatus(`Swapping in ${file.name}...`);
 
