@@ -40,10 +40,11 @@
         .frame {
             border-style: solid; border-color: transparent;
             border-width: 11px 14px 11px 14px;
-            border-image: url('ui/box-black.webp') 19 25 18 24 fill / 11px 14px 11px 14px stretch;
+            border-image: url('ui/box-black.webp') 19 25 18 24 / 11px 14px 11px 14px stretch;
+            background: url('ui/paper.webp'); background-clip: padding-box;
             padding: 10px 12px;
         }
-        .frame.gold { border-width: 12px 14px 11px 15px; border-image: url('ui/box-gold.webp') 22 25 19 26 fill / 12px 14px 11px 15px stretch; }
+        .frame.gold { border-width: 12px 14px 11px 15px; border-image: url('ui/box-gold.webp') 22 25 19 26 / 12px 14px 11px 15px stretch; }
         h3 { margin: 0; font-weight: normal; font-size: 22px; }
 
         .row { display: flex; justify-content: space-between; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
@@ -58,8 +59,10 @@
         button:hover, .ink-btn:hover { transform: rotate(-2deg) scale(1.05); }
         button:active, .ink-btn:active { transform: scale(0.95); }
         button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-        button:focus-visible, .ink-btn:focus-within, select:focus-visible { outline: 2px dashed var(--magenta); outline-offset: 3px; }
-        .ink-btn img, button img { display: block; width: auto; height: 32px; }
+        /* keyboard focus: the drawing tilts and grows a little, no box around it */
+        button, .ink-btn, select, input { outline: none; }
+        button:focus-visible, .ink-btn:has(input:focus-visible), select:focus-visible { transform: rotate(-3deg) scale(1.08); }
+        .ink-btn > img, button > img { display: block; width: auto; height: 32px; }
         .text-btn { font-size: 18px; color: var(--pencil); text-decoration: underline wavy 1px; text-underline-offset: 5px; }
         .text-btn:hover { color: var(--ink); }
 
@@ -69,7 +72,6 @@
         .switch { gap: 6px; color: var(--pencil); }
         .switch .opt { opacity: 0.35; transition: opacity 0.2s; }
         .switch .opt.on { opacity: 1; color: var(--ink); }
-        .switch .opt.on:is(span) { background: linear-gradient(transparent 55%, var(--hi) 55%); }
 
         input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
@@ -88,11 +90,12 @@
             width: 13px; height: 30px; border: 0; border-radius: 0; background: url('ui/thumb.webp') center / contain no-repeat;
         }
         input[type="range"]:disabled { opacity: 0.3; cursor: default; }
-        input[type="range"]:focus-visible { outline: 2px dashed var(--magenta); outline-offset: 2px; }
 
         input[type="number"], select {
             font: inherit; font-size: 17px; color: var(--ink); background: transparent;
-            border: 0; border-bottom: 2px solid var(--pencil); border-radius: 0; padding: 0 4px;
+            border: 0; border-radius: 0; padding: 0 4px 3px;
+            background: url('ui/line.webp') left bottom / 100% 4px no-repeat;
+            -webkit-appearance: none; appearance: none;
         }
         input[type="number"] { width: 62px; }
         /* BPM boxes sit on a drawn pencil line; empty ones show the drawn "auto" */
@@ -158,11 +161,11 @@
         .track {
             display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 10px;
             border-style: solid; border-color: transparent; border-width: 12px 14px 11px 15px;
-            border-image: url('ui/box-gold.webp') 22 25 19 26 fill / 12px 14px 11px 15px stretch;
+            border-image: url('ui/box-gold.webp') 22 25 19 26 / 12px 14px 11px 15px stretch;
+            background: url('ui/paper.webp'); background-clip: padding-box;
             padding: 8px 10px;
             animation: track-enter 1.2s ease-out;
         }
-        .track.held { filter: drop-shadow(0 0 7px #ffd84a); }
         .track-btns { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }
         .track-btns button img { height: 28px; }
         .track-name { flex: 1; min-width: 120px; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -174,7 +177,9 @@
 
         /* waveform strip: highlighted = the looping slice, magenta = playhead. Click/drag moves the slice. */
         canvas.strip {
-            width: 160px; height: 34px; border: 2px solid var(--ink); border-radius: 4px 2px 5px 3px; background: #fff;
+            width: 160px; height: 34px; box-sizing: content-box;
+            border-style: solid; border-color: transparent; border-width: 5px 6px;
+            border-image: url('ui/box-black.webp') 19 25 18 24 / 5px 6px stretch;
             cursor: crosshair; touch-action: pan-y; display: block;
         }
 
@@ -186,17 +191,57 @@
         .back-btn {
             position: fixed; top: 14px; left: 14px; z-index: 30;
             font-size: 26px; padding: 2px 12px; line-height: 1.2; color: var(--ink); text-decoration: none;
-            background: var(--paper); border: 2px solid var(--ink); border-radius: 12px 4px 10px 5px;
+            border-style: solid; border-color: transparent; border-width: 8px 10px;
+            border-image: url('ui/box-black.webp') 19 25 18 24 / 8px 10px stretch;
+            background: url('ui/paper.webp'); background-clip: padding-box;
         }
-        .back-btn:hover { background: var(--hi); }
 
         #drop-overlay {
             position: fixed; inset: 0; z-index: 50; pointer-events: none;
             display: flex; align-items: center; justify-content: center;
-            background: rgba(255, 254, 248, 0.92); border: 6px dashed var(--magenta);
+            background: url('ui/paper.webp'); opacity: 0.94;
             font-size: 34px; text-align: center; padding: 20px;
         }
         #drop-overlay[hidden] { display: none; }
+
+        /* living drawings: similar drawings are frames stacked on top of each other and flickered like a loop */
+        .scene { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; min-height: 180px; }
+        .scene.idle .meter, .scene.idle .spectrum, .scene.idle .stage { opacity: 0.55; }
+        .meter { display: flex; flex-direction: column-reverse; align-items: center; gap: 2px; }
+        .meter img { display: block; opacity: 0.12; transition: opacity 0.08s; }
+        .meter img.lit { opacity: 1; }
+        .spectrum { display: flex; align-items: flex-end; gap: 7px; height: 170px; }
+        .spectrum img { display: block; transform-origin: 50% 100%; transform: scaleY(0.2); }
+        .stage { position: relative; width: 300px; height: 190px; flex: 1; min-width: 240px; max-width: 360px; }
+        .stage > * { position: absolute; }
+        .smudge { mix-blend-mode: multiply; opacity: 0.1; transform-origin: center; }
+        .s-t { left: 4%; top: 46%; width: 90px; }
+        .s-p { left: 34%; top: 2%; width: 95px; }
+        .s-l { left: 66%; top: 30%; width: 70px; }
+        .dots { opacity: 0.25; }
+        .dots-a { left: 50%; top: 50%; translate: -50% -50%; }
+        .dots-b { right: -6px; top: -4px; }
+        .stack { display: grid; place-items: center; }
+        .stack > img { grid-area: 1 / 1; visibility: hidden; display: block; }
+        .stack > img.on { visibility: visible; }
+        .stack.drips { place-items: end center; }
+        .blob { left: 50%; top: 52%; translate: -50% -50%; }
+        .bigdots { left: 62%; top: 64%; }
+        .eyes { left: 50%; top: 0; translate: -50% 0; opacity: 0; transition: opacity 1.2s; }
+        .eyes.awake { opacity: 1; }
+        .eyes.blink > img { visibility: hidden; }
+        .pads { display: flex; align-items: flex-end; gap: 6px 16px; flex-wrap: wrap; }
+        .pad img, .stage img, .scene img { height: auto; }
+        .pad { padding: 6px; touch-action: none; -webkit-user-select: none; user-select: none; }
+        .pad.active { transform: scale(1.12) rotate(-2deg); }
+        .spiral-wrap { display: grid; place-items: center; }
+        .spiral-wrap > img { grid-area: 1 / 1; display: block; }
+        .spiral.ring { opacity: 0; }
+        .pad.rippling .spiral.ring { animation: ripple 1.6s ease-out infinite; }
+        .pad.rippling .spiral.r2 { animation-delay: 0.8s; }
+        @keyframes ripple { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+        @media (prefers-reduced-motion: reduce) { .pad.rippling .spiral.ring { animation: none; } }
+        @media (max-width: 600px) { .scene { justify-content: center; } .spectrum { height: 130px; } .spectrum img { height: auto; max-height: 130px; } }
 
         @media (max-width: 600px) {
             body { padding: 10px; }
@@ -246,6 +291,32 @@
                     <button id="btn-next" onclick="startNewMix()" title="Next mix: roll a new combination"><img src="ui/dice.webp" alt=""><img src="ui/nextmix.webp" alt="Next mix" style="height: 34px;"></button>
                 </div>
                 <button id="btn-record" onclick="toggleRecord()" title="Record the output to a WAV file"><img src="ui/dot.webp" alt=""><img class="word-img" src="ui/record.webp" alt="Record"><span id="rec-time"></span></button>
+            </div>
+        </div>
+
+        <div class="frame scene idle" id="scene">
+            <div class="meter" id="fx-meter" title="Level"><img src="ui/fx/bar0.webp" width="64" height="15" alt=""><img src="ui/fx/bar1.webp" width="71" height="22" alt=""><img src="ui/fx/bar2.webp" width="62" height="14" alt=""><img src="ui/fx/bar3.webp" width="59" height="14" alt=""><img src="ui/fx/bar4.webp" width="44" height="13" alt=""><img src="ui/fx/bar5.webp" width="41" height="13" alt=""></div>
+            <div class="spectrum" id="fx-spectrum" title="Lows on the left, highs on the right"><img src="ui/fx/line0.webp" width="8" height="136" alt=""><img src="ui/fx/line1.webp" width="8" height="138" alt=""><img src="ui/fx/line2.webp" width="6" height="124" alt=""><img src="ui/fx/line3.webp" width="15" height="161" alt=""><img src="ui/fx/line4.webp" width="14" height="129" alt=""><img src="ui/fx/line5.webp" width="10" height="128" alt=""></div>
+            <div class="stage" id="fx-stage">
+                <img class="smudge s-t" src="ui/fx/smudgeT.webp" alt="">
+                <img class="smudge s-p" src="ui/fx/smudgeP.webp" alt="">
+                <img class="smudge s-l" src="ui/fx/smudgeL.webp" alt="">
+                <img src="ui/fx/dotsA.webp" width="250" height="221" alt="" class="dots dots-a">
+                <img src="ui/fx/dotsB.webp" width="78" height="174" alt="" class="dots dots-b">
+                <div class="stack blob" id="fx-blob"><img src="ui/fx/blob0.webp" width="51" height="54" alt=""><img src="ui/fx/blob1.webp" width="58" height="65" alt=""><img src="ui/fx/blob2.webp" width="56" height="65" alt=""><img src="ui/fx/blob3.webp" width="63" height="44" alt=""><img src="ui/fx/blob4.webp" width="68" height="63" alt=""><img src="ui/fx/blob5.webp" width="49" height="42" alt=""><img src="ui/fx/blob6.webp" width="48" height="42" alt=""><img src="ui/fx/blob7.webp" width="76" height="65" alt=""><img src="ui/fx/blob8.webp" width="94" height="68" alt=""><img src="ui/fx/blob9.webp" width="97" height="99" alt=""><img src="ui/fx/blob10.webp" width="71" height="71" alt=""><img src="ui/fx/blob11.webp" width="90" height="82" alt=""></div>
+                <img src="ui/fx/bigdots.webp" width="40" height="48" alt="" class="bigdots">
+                <div class="stack eyes" id="fx-eyes" title="The ambient brain, listening"><img src="ui/fx/eye0.webp" width="71" height="28" alt=""><img src="ui/fx/eye1.webp" width="63" height="29" alt=""></div>
+            </div>
+            <div class="pads">
+                <button class="pad" data-fx="drive" title="Hold for a drive burst (key G)" aria-label="Drive burst">
+                    <span class="stack" data-stack="drive"><img src="ui/fx/grass0.webp" width="80" height="89" alt=""><img src="ui/fx/grass1.webp" width="69" height="55" alt=""></span>
+                </button>
+                <button class="pad" data-fx="delay" title="Hold to throw into the delay (key D)" aria-label="Delay throw">
+                    <span class="stack drips" data-stack="delay"><img src="ui/fx/drip0.webp" width="12" height="58" alt=""><img src="ui/fx/drip1.webp" width="12" height="63" alt=""><img src="ui/fx/drip2.webp" width="18" height="76" alt=""><img src="ui/fx/drip3.webp" width="8" height="64" alt=""><img src="ui/fx/drip4.webp" width="14" height="82" alt=""><img src="ui/fx/drip5.webp" width="20" height="78" alt=""><img src="ui/fx/drip6.webp" width="18" height="82" alt=""><img src="ui/fx/drip7.webp" width="15" height="79" alt=""><img src="ui/fx/drip8.webp" width="10" height="36" alt=""><img src="ui/fx/drip9.webp" width="9" height="41" alt=""><img src="ui/fx/drip10.webp" width="14" height="42" alt=""><img src="ui/fx/drip11.webp" width="16" height="46" alt=""><img src="ui/fx/drip12.webp" width="16" height="46" alt=""><img src="ui/fx/drip13.webp" width="15" height="46" alt=""><img src="ui/fx/drip14.webp" width="20" height="51" alt=""></span>
+                </button>
+                <button class="pad" data-fx="reverb" title="Hold to throw into the reverb (key R)" aria-label="Reverb throw">
+                    <span class="spiral-wrap"><img src="ui/fx/spiral.webp" width="120" height="43" alt="" class="spiral"><img src="ui/fx/spiral.webp" width="120" height="43" alt="" class="spiral ring"><img src="ui/fx/spiral.webp" width="120" height="43" alt="" class="spiral ring r2"></span>
+                </button>
             </div>
         </div>
 
@@ -311,7 +382,7 @@
                     </div>
                 </div>
             </div>
-            <div class="hint">P play/stop · N next mix · M mode · drop files or folders anywhere on the page</div>
+            <div class="hint">P play/stop · N next mix · M mode · hold R reverb, D delay, G drive · drop files or folders anywhere on the page</div>
         </div>
 
         <div class="frame">
@@ -333,6 +404,7 @@
                 <li><b>full / slices</b>: slices loop short pieces instead of whole files, like instant samples. <b>Hop</b> makes every slice jump to a new random spot of its file every 1, 2 or 4 loops.</li>
                 <li><b>Sync</b> locks layers to one tempo (the purple ball means it's on). Give files a BPM by putting it in the name (<i>beat_120bpm.wav</i>) or typing it in the layer's BPM box; files without a BPM keep floating freely.</li>
                 <li>The <b>black dot</b> records the live output to a WAV file.</li>
+                <li>The <b>drawings panel</b> listens to the music: the gold strokes are a level meter, the wavy lines are lows to highs, the blob boils faster and swells with the bass, the dots shimmer with the highs, the four dots jump on hits, and the eye is the ambient brain, watching. Hold the <b>spiral</b> to throw the mix into the reverb, the <b>drips</b> into the delay, the <b>grass</b> for a drive burst (or hold R, D, G). Let go and the effect trails off.</li>
             </ul>
         </details>
     </div>
@@ -470,7 +542,8 @@
             safetyOut.connect(audioCtx.destination);
 
             setupRecorderTap();
-            ['master', 'reverb', 'delay', 'drive'].forEach(applyMaster);
+            fxInitAudio();
+            ['master', 'reverb', 'delay', 'drive'].forEach(id => applyMaster(id));
             updateLayerTrim();
         }
 
@@ -654,19 +727,22 @@
         }
 
         // ---------- master controls ----------
-        function applyMaster(id) {
+        // tc: how fast the change lands. While an effect pad is held (fx.throws), its effect is pushed up.
+        function applyMaster(id, tc = 0.05) {
             if (!audioCtx) return;
-            const v = parseFloat($(`sl-${id}`).value), now = audioCtx.currentTime;
+            const v = parseFloat($(`sl-${id}`).value), now = audioCtx.currentTime, held = fx.throws[id];
             if (id === 'master') masterGain.gain.setTargetAtTime(v, now, 0.03);
-            if (id === 'reverb') reverbSend.gain.setTargetAtTime(v * 0.8, now, 0.05);
+            if (id === 'reverb') reverbSend.gain.setTargetAtTime(held ? Math.max(1.1, v * 0.8) : v * 0.8, now, tc);
             if (id === 'delay') {
-                delaySend.gain.setTargetAtTime(v * 0.8, now, 0.05);
-                feedbackGain.gain.setTargetAtTime(v * 0.75, now, 0.05);
+                // the send snaps back on release, the feedback lets go slowly so the echoes trail off
+                delaySend.gain.setTargetAtTime(held ? 0.95 : v * 0.8, now, Math.min(tc, 0.12));
+                feedbackGain.gain.setTargetAtTime(held ? 0.8 : v * 0.75, now, tc);
             }
             if (id === 'drive') {
                 // small-signal gain = 3.2^v: clean and unchanged at 0, warmer and a bit louder as it rises
-                drivePre.gain.setTargetAtTime(Math.pow(64, v) / 64, now, 0.05);
-                drivePost.gain.setTargetAtTime(16 * Math.pow(0.05, v), now, 0.05);
+                const d = held ? Math.max(v, 0.85) : v;
+                drivePre.gain.setTargetAtTime(Math.pow(64, d) / 64, now, tc);
+                drivePost.gain.setTargetAtTime(16 * Math.pow(0.05, d), now, tc);
             }
             if (id === 'reverb' || id === 'delay') {
                 // pull the dry signal back as the effects come up, so they don't just add loudness
@@ -1437,6 +1513,7 @@
             if (isAmbientMode) enterMood('gathering');
             scheduleAmbient(isAmbientMode ? rand(5, 12) : undefined);   // the first move comes soon while things gather
             startProgressLoop();
+            fxStart();
             clearInterval(loopWatchTimer);
             loopWatchTimer = setInterval(loopWatch, 100);
         }
@@ -1461,6 +1538,7 @@
             activeTracks.forEach(t => t.fadeOut(0.25));
             activeTracks = [];
             syncTrackRows();
+            fxStart();   // lets the drawings settle into their resting state
 
             // let the fade-out land in the recording before closing it
             if (recSession) setTimeout(() => { if (recSession && !isPlaying) toggleRecord(); }, 350);
@@ -1762,6 +1840,7 @@
             if (Math.random() < 0.15) brain.want = clamp(brain.want + (Math.random() < 0.5 ? -1 : 1), m.layers[0], Math.min(m.layers[1], MAX_LAYERS));
             const move = chooseMove();
             brain.lastMove = move;
+            fxEyes(move === 'listen' ? 'look' : 'twitch');
             const fade = ambientFadeTime() * m.fade * rand(0.7, 1.4);
             const say = txt => setStatus(`${brain.mood} · ${txt}`);
             const reply = () => { if (!brain.burst && Math.random() < 0.2) brain.burst = 1; };
@@ -1822,16 +1901,18 @@
             return clamp(fileTime / dur, 0, 1);
         }
 
+        const paperImg = new Image();
+        paperImg.src = 'ui/paper.webp';
         function renderStripBg(t, dpr) {
             const cv = document.createElement('canvas');
             cv.width = STRIP_W * dpr;
             cv.height = STRIP_H * dpr;
             const g = cv.getContext('2d');
-            g.fillStyle = '#fff';
+            g.fillStyle = paperImg.complete && paperImg.naturalWidth ? g.createPattern(paperImg, 'repeat') : '#faf7ee';
             g.fillRect(0, 0, cv.width, cv.height);
             const dur = t.buffer.duration, region = t.previewSlice || t.slice;
             if (region) {
-                g.fillStyle = t.previewSlice ? '#fff6c8' : '#ffe98a';
+                g.fillStyle = t.previewSlice ? 'rgba(184, 134, 46, 0.18)' : 'rgba(184, 134, 46, 0.34)';
                 g.fillRect(region.start / dur * cv.width, 0, region.len / dur * cv.width, cv.height);
             }
             g.fillStyle = '#24211e';
@@ -1858,8 +1939,8 @@
         function bindStrip(t, strip) {
             let dragging = false;
             const fileTimeAt = (e) => {
-                const r = strip.getBoundingClientRect();
-                return clamp((e.clientX - r.left) / r.width, 0, 1) * t.buffer.duration;
+                const r = strip.getBoundingClientRect(), bx = strip.clientLeft;   // skip the drawn frame
+                return clamp((e.clientX - r.left - bx) / (r.width - 2 * bx), 0, 1) * t.buffer.duration;
             };
             strip.addEventListener('pointerdown', (e) => {
                 if (t.dead) return;
@@ -2051,6 +2132,11 @@
 
         document.addEventListener('keydown', (e) => {
             const tag = e.target.tagName;
+            const typing = tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && e.target.type !== 'range');
+            if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && FX_KEYS[e.key.toLowerCase()]) {
+                if (!e.repeat) fxPress(FX_KEYS[e.key.toLowerCase()]);
+                return;
+            }
             if (tag === 'BUTTON' || tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && e.target.type !== 'range')) return;
             if (e.ctrlKey || e.metaKey || e.altKey) return;
             const k = e.key.toLowerCase();
@@ -2058,6 +2144,190 @@
             else if (k === 'n') startNewMix();
             else if (k === 'm') toggleMode();
         });
+
+        document.addEventListener('keyup', (e) => { const kind = FX_KEYS[e.key.toLowerCase()]; if (kind) fxRelease(kind); });
+
+        // ---------- living drawings ----------
+        // Frames of the same drawing are stacked and flickered (only one visible at a time, swapped a few times a
+        // second). One small analyser on the output drives everything, read about 30 times a second while playing;
+        // nothing runs while stopped. Pads throw the mix into reverb, delay or drive while held.
+        const FX_KEYS = { r: 'reverb', d: 'delay', g: 'drive' };
+        const FX_TAIL = { reverb: 3.5, delay: 3, drive: 0.4 };   // seconds the drawing keeps moving after release
+        const fx = {
+            an: null, data: null, raf: 0, last: 0, acc: 0,
+            lv: 0, low: 0, mid: 0, high: 0, lowAvg: 0, pulse: 0, lastHit: 0, bands: [0, 0, 0, 0, 0, 0],
+            throws: {}, pressedAt: {}, tails: {}, meterN: -1, stacks: {}, eyeNext: 0, eyeBurst: 0, blinkUntil: 0,
+            calm: matchMedia('(prefers-reduced-motion: reduce)').matches,
+        };
+        function makeStack(el) {
+            const frames = [...el.children];
+            frames[0].classList.add('on');
+            return {
+                frames, i: 0, acc: 0,
+                step() {   // jump to another frame (never the same one), like redrawn boil frames
+                    frames[this.i].classList.remove('on');
+                    this.i = (this.i + 1 + Math.floor(Math.random() * (frames.length - 1))) % frames.length;
+                    frames[this.i].classList.add('on');
+                },
+                run(fps, dt) {
+                    if (fx.calm || fps <= 0) return;
+                    this.acc += dt * fps;
+                    if (this.acc >= 1) { this.acc = 0; this.step(); }
+                },
+            };
+        }
+        fx.stacks.blob = makeStack($('fx-blob'));
+        fx.stacks.eyes = makeStack($('fx-eyes'));
+        document.querySelectorAll('[data-stack]').forEach(el => { fx.stacks[el.dataset.stack] = makeStack(el); });
+        const fxEl = {
+            bars: [...$('fx-meter').children], lines: [...$('fx-spectrum').children],
+            smudges: [...document.querySelectorAll('.smudge')], dotsA: document.querySelector('.dots-a'),
+            dotsB: document.querySelector('.dots-b'), bigdots: document.querySelector('.bigdots'),
+            blob: $('fx-blob'), eyes: $('fx-eyes'), scene: $('scene'),
+        };
+
+        function fxInitAudio() {
+            fx.an = audioCtx.createAnalyser();
+            fx.an.fftSize = 256;
+            fx.an.smoothingTimeConstant = 0.55;
+            fx.an.minDecibels = -90;
+            fx.an.maxDecibels = -25;
+            fx.data = new Uint8Array(fx.an.frequencyBinCount);
+            fx.wave = new Float32Array(fx.an.fftSize);
+            safetyOut.connect(fx.an);
+        }
+        function bandAvg(loHz, hiHz) {
+            const binHz = audioCtx.sampleRate / fx.an.fftSize;
+            const a = Math.max(1, Math.floor(loHz / binHz)), b = Math.min(fx.data.length - 1, Math.ceil(hiHz / binHz));
+            let sum = 0;
+            for (let i = a; i <= b; i++) sum += fx.data[i];
+            return sum / ((b - a + 1) * 255);
+        }
+
+        function fxPress(kind) {
+            if (fx.throws[kind]) return;
+            fx.throws[kind] = true;
+            fx.pressedAt[kind] = performance.now();
+            document.querySelector(`.pad[data-fx="${kind}"]`).classList.add('active', kind === 'reverb' ? 'rippling' : 'x');
+            applyMaster(kind, 0.06);
+            fxStart();
+        }
+        function fxRelease(kind) {
+            if (!fx.throws[kind]) return;
+            // a quick tap still gives a short throw
+            const wait = Math.max(0, 450 - (performance.now() - fx.pressedAt[kind]));
+            setTimeout(() => {
+                fx.throws[kind] = false;
+                fx.tails[kind] = performance.now() + FX_TAIL[kind] * 1000;
+                document.querySelector(`.pad[data-fx="${kind}"]`).classList.remove('active');
+                applyMaster(kind, kind === 'drive' ? 0.15 : kind === 'delay' ? 1.4 : 1.1);
+                fxStart();
+            }, wait);
+        }
+        document.querySelectorAll('.pad').forEach(pad => {
+            const kind = pad.dataset.fx;
+            pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); fxPress(kind); });
+            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pad.addEventListener(ev, () => fxRelease(kind)));
+            pad.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); fxPress(kind); } });
+            pad.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') fxRelease(kind); });
+        });
+
+        // The eyes belong to the ambient brain: they look around while it listens and twitch when it moves.
+        function fxEyes(kind) {
+            fx.eyeBurst = performance.now() + (kind === 'twitch' ? 700 : 250);
+        }
+
+        function fxStart() { if (!fx.raf) { fx.last = performance.now(); fx.raf = requestAnimationFrame(fxTick); } }
+
+        function fxTick(now) {
+            fx.raf = 0;
+            const dt = Math.min(0.1, (now - fx.last) / 1000);
+            fx.last = now;
+            const padsMoving = Object.keys(FX_TAIL).filter(k => fx.throws[k] || (fx.tails[k] || 0) > now);
+            if (!isPlaying && !padsMoving.length) { fxRest(); return; }
+            fx.raf = requestAnimationFrame(fxTick);
+            fx.acc += dt;
+            if (fx.acc < 1 / 30) return;   // ~30 updates a second is plenty for drawings
+            const step = fx.acc;
+            fx.acc = 0;
+            fxEl.scene.classList.toggle('idle', !isPlaying);
+
+            // listen
+            let lv = 0, low = 0, mid = 0, high = 0;
+            const bands = [0, 0, 0, 0, 0, 0];
+            if (isPlaying && fx.an) {
+                fx.an.getByteFrequencyData(fx.data);
+                low = bandAvg(40, 250); mid = bandAvg(250, 2500); high = bandAvg(2500, 12000);
+                // loudness for the meter and the blob: RMS of the output, -42 dB .. -6 dB -> 0 .. 1
+                fx.an.getFloatTimeDomainData(fx.wave);
+                let e = 0;
+                for (let i = 0; i < fx.wave.length; i++) e += fx.wave[i] * fx.wave[i];
+                lv = clamp((10 * Math.log10(e / fx.wave.length + 1e-10) + 42) / 36, 0, 1);
+                const edges = [40, 150, 400, 1000, 2500, 6000, 14000];
+                for (let i = 0; i < 6; i++) bands[i] = bandAvg(edges[i], edges[i + 1]);
+            }
+            const follow = (cur, x) => cur + (x - cur) * (x > cur ? 0.6 : 0.15);   // quick up, slow down
+            fx.lv = follow(fx.lv, lv); fx.low = follow(fx.low, low); fx.mid = follow(fx.mid, mid); fx.high = follow(fx.high, high);
+            fx.bands = fx.bands.map((b, i) => follow(b, bands[i]));
+
+            // level meter: the gold strokes light up from the bottom
+            const n = Math.round(fx.lv * fxEl.bars.length);
+            if (n !== fx.meterN) { fxEl.bars.forEach((b, i) => b.classList.toggle('lit', i < n)); fx.meterN = n; }
+            // spectrum: each wavy line stretches with its band
+            fxEl.lines.forEach((l, i) => { l.style.transform = `scaleY(${(0.15 + clamp(fx.bands[i] * 1.5, 0, 0.95)).toFixed(2)})`; });
+            // colour smudges glow with low / mid / high
+            [fx.low, fx.mid, fx.high].forEach((v, i) => {
+                const sm = fxEl.smudges[i];
+                sm.style.opacity = (0.05 + clamp(v * 1.1, 0, 0.55)).toFixed(2);
+                sm.style.transform = `scale(${(1 + v * 0.8).toFixed(2)})`;
+            });
+            // dot fields shimmer with the highs, and flip like a new frame now and then
+            fxEl.dotsA.style.opacity = (0.15 + clamp(fx.high * 2, 0, 0.85)).toFixed(2);
+            fxEl.dotsB.style.opacity = (0.12 + clamp(fx.mid * 1.6, 0, 0.88)).toFixed(2);
+            if (!fx.calm && Math.random() < fx.high * 0.25) fxEl.dotsA.style.scale = Math.random() < 0.5 ? '-1 1' : '1 1';
+            if (!fx.calm && Math.random() < fx.mid * 0.2) fxEl.dotsB.style.scale = Math.random() < 0.5 ? '1 -1' : '1 1';
+            // the blob boils faster with loudness and swells with the bass
+            fx.stacks.blob.run(isPlaying ? 2 + fx.lv * 12 : 0, step);
+            fxEl.blob.style.scale = (0.85 + fx.low * 0.7).toFixed(2);
+            // the four dots jump on hits (a sudden rise in the lows)
+            if (low > fx.lowAvg * 1.35 + 0.03 && now - fx.lastHit > 180) { fx.pulse = 1; fx.lastHit = now; }
+            fx.lowAvg += (low - fx.lowAvg) * 0.05;
+            fx.pulse *= 0.82;
+            fxEl.bigdots.style.scale = (1 + fx.pulse * 0.45).toFixed(2);
+
+            // eyes: awake in AMBIENT, glancing between their two drawings, blinking now and then
+            const awake = brainOn();
+            fxEl.eyes.classList.toggle('awake', awake);
+            if (awake && !fx.calm) {
+                if (now < fx.eyeBurst) fx.stacks.eyes.run(9, step);
+                else if (now > fx.eyeNext) { fx.stacks.eyes.step(); fx.eyeNext = now + rand(600, 3200); }
+                if (now > fx.blinkUntil + rand(2500, 7000)) fx.blinkUntil = now + 130;
+                fxEl.eyes.classList.toggle('blink', now < fx.blinkUntil);
+            }
+
+            // pads: grass boils, drips run while held and slow down through the tail
+            ['drive', 'delay'].forEach(k => {
+                const tail = (fx.tails[k] || 0) - now;
+                const fps = fx.throws[k] ? 12 : tail > 0 ? 12 * tail / (FX_TAIL[k] * 1000) : 0;
+                fx.stacks[k].run(fps, step);
+            });
+            const rip = document.querySelector('.pad[data-fx="reverb"]');
+            rip.classList.toggle('rippling', !!fx.throws.reverb || (fx.tails.reverb || 0) > now);
+        }
+
+        // Stopped: everything settles (meter empty, lines low) and the loop stops.
+        function fxRest() {
+            fxEl.scene.classList.add('idle');
+            fxEl.bars.forEach(b => b.classList.remove('lit'));
+            fx.meterN = 0;
+            fxEl.lines.forEach(l => { l.style.transform = ''; });
+            fxEl.smudges.forEach(sm => { sm.style.opacity = ''; sm.style.transform = ''; });
+            fxEl.dotsA.style.opacity = fxEl.dotsB.style.opacity = '';
+            fxEl.blob.style.scale = fxEl.bigdots.style.scale = '';
+            fxEl.eyes.classList.remove('awake', 'blink');
+            fx.lv = fx.low = fx.mid = fx.high = 0;
+            fx.bands = fx.bands.map(() => 0);
+        }
 
         function downloadBlob(blob, filename) {
             const url = URL.createObjectURL(blob);

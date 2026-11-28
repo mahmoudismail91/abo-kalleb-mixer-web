@@ -13,6 +13,7 @@ Everything runs client-side with the Web Audio API. No install, no server, nothi
 
 ## What's new in this update
 
+- **Living drawings.** A panel of hand-drawn frames flickered like loop animations and driven by the music: a level meter, a six-line spectrum, a boiling blob, shimmering dots, hit pulses, and the ambient brain's eye. Three drawings are effect pads you hold: spiral = reverb throw, drips = delay throw, grass = drive burst (keys R, D, G). One small analyser; nothing runs while stopped.
 - **A hand-drawn interface.** Every label, button, frame and slider is scanned from a page I drew by hand (in `ui/`); text without a drawing uses a handwritten font.
 - **An ambient brain.** AMBIENT mode is no longer a fixed timer. It moves through moods (*settling, flowing, gathering, thinning, turning*), each with its own pace, fade lengths, number of layers and darker or brighter filter tide. Its timing is skewed and clustered: a few moves close together, then long still stretches.
 - **It listens.** It measures the live mix (loudness, how hard the limiter works, brightness) and gets to know each sound the first time it plays (loudness, brightness, how busy it is; remembered between sessions). It lets go when the mix gets thick, invites what's missing and avoids near-twins.
@@ -80,7 +81,7 @@ Which layer leaves depends on how long it has been there for its own life span, 
 
 ### Keyboard
 
-`P` play/stop · `N` next mix · `M` switch mode
+`P` play/stop · `N` next mix · `M` switch mode · hold `R` reverb throw, `D` delay throw, `G` drive burst
 
 ---
 
