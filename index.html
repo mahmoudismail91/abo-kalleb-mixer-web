@@ -16,14 +16,14 @@
             --paper: #fffef8;
             --magenta: #9c1f5c;
             --gold: #b8862e;
-            --hi: #fff1a8;            /* highlighter, for things that are on */
+            --page: linear-gradient(rgba(120, 96, 60, 0.08), rgba(120, 96, 60, 0.08)), url('ui/paper.webp');
         }
 
         body {
             font-family: 'Al Hut Hand', cursive;
             font-size: 20px; color: var(--ink);
-            /* the scanned paper, a shade darker than the panels so they stand off it */
-            background: linear-gradient(rgba(120, 96, 60, 0.08), rgba(120, 96, 60, 0.08)), url('ui/paper.webp');
+            /* the scanned paper; panels use exactly the same, so only the drawn lines mark them */
+            background: var(--page);
             margin: 0; padding: 20px;
             display: flex; flex-direction: column; align-items: center;
         }
@@ -56,7 +56,7 @@
             border-style: solid; border-color: transparent;
             border-width: 11px 14px 11px 14px;
             border-image: url('ui/box-black.webp') 19 25 18 24 / 11px 14px 11px 14px stretch;
-            background: url('ui/paper.webp'); background-clip: padding-box;
+            background: var(--page);
             padding: 10px 12px;
         }
         .frame.gold { border-width: 12px 14px 11px 15px; border-image: url('ui/box-gold.webp') 22 25 19 26 / 12px 14px 11px 15px stretch; }
@@ -65,15 +65,25 @@
         .row { display: flex; justify-content: space-between; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
         .col { display: flex; flex-direction: column; flex: 1; gap: 8px; }
 
+        /* the mouse: the drawn orange arrow, and the drawn hand over anything you can press or drag */
+        html, body { cursor: url('ui/cursor-arrow.png') 14 2, default; }
+        button, label, a, select, input[type="range"], canvas.strip, .pad, summary, .ink-btn, .stepper {
+            cursor: url('ui/cursor-hand.png') 14 2, pointer;
+        }
+        input[type="number"] { cursor: url('ui/cursor-hand.png') 14 2, text; }
+        button:disabled, input[type="range"]:disabled { cursor: url('ui/cursor-arrow.png') 14 2, not-allowed; }
+        /* selected text gets a wash of the drawings' gold instead of the system blue */
+        ::selection { background: rgba(184, 134, 46, 0.3); color: inherit; }
+
         /* buttons are drawings on the paper; they wobble a little under the mouse */
         button, .ink-btn {
             font: inherit; color: inherit; background: none; border: 0; padding: 4px 6px; margin: 0;
-            cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+            display: inline-flex; align-items: center; gap: 8px;
             transition: transform 0.12s ease;
         }
         button:hover, .ink-btn:hover { transform: rotate(-2deg) scale(1.05); }
         button:active, .ink-btn:active { transform: scale(0.95); }
-        button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        button:disabled { opacity: 0.4; transform: none; }
         /* keyboard focus: the drawing tilts and grows a little, no box around it */
         button, .ink-btn, select, input { outline: none; }
         button:focus-visible, .ink-btn:has(input:focus-visible), select:focus-visible { transform: rotate(-3deg) scale(1.08); }
@@ -93,7 +103,7 @@
         /* sliders: drawn grey line, magenta tick */
         input[type="range"] {
             -webkit-appearance: none; appearance: none; width: 130px; height: 30px; margin: 0;
-            background: url('ui/track.webp') center / 100% 11px no-repeat; cursor: pointer; touch-action: pan-y;
+            background: url('ui/track.webp') center / 100% 11px no-repeat; touch-action: pan-y;
         }
         input[type="range"]::-webkit-slider-runnable-track { height: 30px; background: transparent; }
         input[type="range"]::-webkit-slider-thumb {
@@ -104,7 +114,7 @@
         input[type="range"]::-moz-range-thumb {
             width: 13px; height: 30px; border: 0; border-radius: 0; background: url('ui/thumb.webp') center / contain no-repeat;
         }
-        input[type="range"]:disabled { opacity: 0.3; cursor: default; }
+        input[type="range"]:disabled { opacity: 0.3; }
 
         input[type="number"], select {
             font: inherit; font-size: 17px; color: var(--ink); background: transparent;
@@ -130,7 +140,7 @@
         .ink-num img.dot { height: 0.3em; margin: 0 0.04em; }
         .ink-num img.pct { height: 0.85em; margin-left: 0.08em; }
         .ink-num img.colon { height: 0.75em; margin: 0 0.06em 0.1em; }
-        select { cursor: pointer; }
+        select { }
 
         /* volume = a hand-drawn zigzag stroke: inked up to the handle, faint after it,
            and the inked part breathes with how loud that layer (or the whole mix) really is */
@@ -211,7 +221,7 @@
             display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 10px;
             border-style: solid; border-color: transparent; border-width: 12px 14px 11px 15px;
             border-image: url('ui/box-gold.webp') 22 25 19 26 / 12px 14px 11px 15px stretch;
-            background: url('ui/paper.webp'); background-clip: padding-box;
+            background: var(--page);
             padding: 8px 10px;
             animation: track-enter 1.2s ease-out;
         }
@@ -229,10 +239,10 @@
             width: 160px; height: 34px; box-sizing: content-box;
             border-style: solid; border-color: transparent; border-width: 5px 6px;
             border-image: url('ui/box-black.webp') 19 25 18 24 / 5px 6px stretch;
-            cursor: crosshair; touch-action: pan-y; display: block;
+            touch-action: pan-y; display: block;
         }
 
-        details summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+        details summary { list-style: none; display: flex; align-items: center; gap: 10px; font-size: 20px; }
         details summary::-webkit-details-marker { display: none; }
         details summary img { height: 40px; width: auto; }
         details p, details li { font-size: 17px; line-height: 1.45; }
@@ -242,13 +252,13 @@
             font-size: 26px; padding: 2px 12px; line-height: 1.2; color: var(--ink); text-decoration: none;
             border-style: solid; border-color: transparent; border-width: 8px 10px;
             border-image: url('ui/box-black.webp') 19 25 18 24 / 8px 10px stretch;
-            background: url('ui/paper.webp'); background-clip: padding-box;
+            background: var(--page);
         }
 
         #drop-overlay {
             position: fixed; inset: 0; z-index: 50; pointer-events: none;
             display: flex; align-items: center; justify-content: center;
-            background: url('ui/paper.webp'); opacity: 0.94;
+            background: var(--page); opacity: 0.94;
             font-size: 34px; text-align: center; padding: 20px;
         }
         #drop-overlay[hidden] { display: none; }
@@ -1973,15 +1983,12 @@
             return clamp(fileTime / dur, 0, 1);
         }
 
-        const paperImg = new Image();
-        paperImg.src = 'ui/paper.webp';
         function renderStripBg(t, dpr) {
             const cv = document.createElement('canvas');
             cv.width = STRIP_W * dpr;
             cv.height = STRIP_H * dpr;
             const g = cv.getContext('2d');
-            g.fillStyle = paperImg.complete && paperImg.naturalWidth ? g.createPattern(paperImg, 'repeat') : '#faf7ee';
-            g.fillRect(0, 0, cv.width, cv.height);
+            // no fill: the page's own paper shows through the drawn frame
             const dur = t.buffer.duration, region = t.previewSlice || t.slice;
             if (region) {
                 g.fillStyle = t.previewSlice ? 'rgba(184, 134, 46, 0.18)' : 'rgba(184, 134, 46, 0.34)';
