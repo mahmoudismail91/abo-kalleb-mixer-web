@@ -50,7 +50,7 @@
             box-shadow: 6px 6px 0px var(--border-color);
             border-radius: 0;
         }
-        .frame h3, #drawer h3 { margin: 0; color: var(--border-color); text-transform: uppercase; }
+        .frame h3 { margin: 0; color: var(--border-color); text-transform: uppercase; }
 
         .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .col { display: flex; flex-direction: column; flex: 1; gap: 10px; }
@@ -122,24 +122,11 @@
             cursor: crosshair; touch-action: pan-y; display: block;
         }
 
-        .role-row, .snap-row {
-            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-            background: #fff; border: 2px solid var(--border-color); padding: 8px 10px; margin-top: 10px;
-        }
-        .role-name, .snap-name { flex: 1; min-width: 140px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .role-row label { font-weight: bold; font-size: 13px; }
-        .snap-info { font-size: 12px; }
         .empty-note { font-size: 13px; margin-top: 10px; }
-        #roles-removed { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; font-weight: bold; }
 
         details.frame summary { cursor: pointer; font-weight: bold; text-transform: uppercase; font-size: 17px; }
         details.frame p, details.frame li { font-size: 14px; line-height: 1.5; }
 
-        /* settings drawer */
-        .menu-btn {
-            position: fixed; top: 14px; right: 14px; z-index: 30;
-            font-size: 22px; padding: 6px 13px; line-height: 1; background: #fff;
-        }
         /* back to the main site, mirrors the settings button on the left */
         .back-btn {
             position: fixed; top: 14px; left: 14px; z-index: 30;
@@ -148,17 +135,6 @@
             background: #fff; color: #000; text-decoration: none; transition: 0.1s;
         }
         .back-btn:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--border-color); background: var(--accent); }
-        #drawer {
-            position: fixed; top: 0; right: 0; height: 100%; width: min(440px, 100%); box-sizing: border-box;
-            background: var(--panel); border-left: 3px solid var(--border-color); box-shadow: -6px 0 0 var(--border-color);
-            padding: 18px 16px 40px; overflow-y: auto; z-index: 40;
-            transform: translateX(110%); transition: transform 0.25s ease; visibility: hidden;
-        }
-        #drawer.open { transform: none; visibility: visible; }
-        #drawer h4 { margin: 22px 0 6px; text-transform: uppercase; font-size: 15px; border-bottom: 2px solid var(--border-color); padding-bottom: 4px; }
-        #drawer p { font-size: 13px; margin: 6px 0; line-height: 1.4; }
-        #drawer-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.25); z-index: 35; }
-        #drawer-backdrop[hidden] { display: none; }
 
         #drop-overlay {
             position: fixed; inset: 0; z-index: 50; pointer-events: none;
@@ -171,7 +147,6 @@
         @media (max-width: 600px) {
             body { padding: 10px; }
             .track-name { flex-basis: 100%; order: -1; }
-            .menu-btn { top: 8px; right: 8px; }
             .back-btn { top: 8px; left: 8px; }
         }
     </style>
@@ -186,19 +161,6 @@
 
     <div id="drop-overlay" hidden>Drop audio files or folders</div>
 
-    <button id="btn-menu" class="menu-btn" onclick="toggleDrawer()" title="Settings" aria-label="Settings" aria-controls="drawer">☰</button>
-    <div id="drawer-backdrop" hidden onclick="toggleDrawer(false)"></div>
-    <aside id="drawer" aria-label="Settings">
-        <div class="row">
-            <h3>Settings</h3>
-            <button class="btn-grey btn-small" onclick="toggleDrawer(false)" aria-label="Close settings">✕</button>
-        </div>
-
-        <h4>Folder Roles</h4>
-        <p>Each subfolder of your library is a role. Set how many layers it may bring in at once. <b>✕</b> takes a folder out of the mix until you restore it or load again; <b>Max: off</b> keeps it out every time.</p>
-        <div id="roles-list"></div>
-        <div id="roles-removed"></div>
-    </aside>
 
     <div class="container">
         <picture>
@@ -245,7 +207,7 @@
 
             <div class="row" style="justify-content: space-around;">
                 <div class="slider-container">
-                    <label>Drift Every: ~<span id="val-density" style="color:var(--text)">20</span>s</label>
+                    <label title="AMBIENT: how often the brain makes a move, on average. Its mood stretches and squeezes this.">Pace: ~<span id="val-density" style="color:var(--text)">20</span>s</label>
                     <input type="range" id="sl-density" min="10" max="60" value="20" step="1" disabled>
                     <span id="drift-next"></span>
                 </div>
@@ -270,7 +232,7 @@
                     <input type="range" id="sl-drive" min="0" max="1" value="0" step="0.01">
                 </div>
             </div>
-            <div class="hint">P play/stop · N next mix · M mode · drop files or folders anywhere on the page · ☰ settings</div>
+            <div class="hint">P play/stop · N next mix · M mode · drop files or folders anywhere on the page</div>
         </div>
 
         <div class="frame">
@@ -281,31 +243,17 @@
             <div id="tracks-container"></div>
         </div>
 
-        <div class="frame">
-            <div class="row">
-                <h3>Snapshots</h3>
-                <div class="row" style="justify-content: flex-end;">
-                    <input type="text" id="snap-name" placeholder="name this moment..." maxlength="80">
-                    <button class="btn-small" onclick="saveSnapshot()">💾 Save</button>
-                    <button class="btn-grey btn-small" onclick="exportSnapshots()">⬇ Export</button>
-                    <label for="snap-import" class="file-label btn-small">⬆ Import</label>
-                    <input type="file" id="snap-import" accept=".json,application/json">
-                </div>
-            </div>
-            <div id="snap-list"></div>
-        </div>
 
         <details class="frame">
             <summary>❓ How it works</summary>
             <p>Load a folder of your sounds (or drop files anywhere). Press <b>PLAY</b>: a few random files start looping together, each from a random point. <b>NEXT MIX</b> rolls a new combination. Everything stays on your computer; nothing is uploaded.</p>
             <ul>
-                <li><b>STANDARD</b> holds the combination until you change it. <b>AMBIENT</b> keeps drifting: every ~N seconds a layer slowly fades out, another fades in, layers come and go, and each one gently breathes in volume, stereo position and brightness.</li>
-                <li><b>📌 Hold</b> a layer you love: drift, hop and NEXT MIX leave it alone. <b>🔄</b> swaps one layer, <b>✂</b> cuts a new loop slice from it, <b>⇆</b> reverses it, <b>✕</b> fades it out.</li>
+                <li><b>STANDARD</b> holds the combination until you change it. <b>AMBIENT</b> hands the mix to a small brain. It moves through moods (<i>settling, flowing, gathering, thinning, turning</i>), each with its own pace, fade lengths and number of layers. It listens to the mix and gets to know your sounds, so it lets go when things get thick, invites what's missing, brings one layer forward or hushes the rest, and sometimes just listens. <b>Pace</b> sets roughly how often it moves; the mood stretches and squeezes that. Layers you touch stay longer; a sound you kill right after it arrives makes its folder step back.</li>
+                <li><b>Focus</b> shapes how the next sounds are picked: low jumps across your whole library, high stays close (same folder, same session as what's playing). It wanders a little by itself, and in AMBIENT the brain's mood leans it in or out.</li>
+                <li><b>📌 Hold</b> a layer you love: the brain, hop and NEXT MIX leave it alone. <b>🔄</b> swaps one layer, <b>✂</b> cuts a new loop slice from it, <b>⇆</b> reverses it, <b>✕</b> fades it out.</li>
                 <li>The <b>waveform strip</b> on each layer shows the whole file: yellow is the looping slice, red is the playhead. Click or drag on it to move the slice.</li>
                 <li><b>Loops: SLICES</b> loops short pieces instead of whole files, like instant samples. <b>Hop</b> makes every slice jump to a new random spot of its file every 1, 2 or 4 loops.</li>
                 <li><b>Sync</b> locks layers to one tempo. Give files a BPM by putting it in the name (<i>beat_120bpm.wav</i>) or typing it in the layer's BPM box; files without a BPM keep floating freely.</li>
-                <li><b>☰ Settings → Folder Roles</b>: when your folder has subfolders (e.g. <i>pads</i>, <i>drums</i>, <i>voices</i>), set how many layers each may bring in, like "always 1 pad, max 1 drum", or ✕ a folder out of the mix.</li>
-                <li><b>Snapshots</b> save the current layers and settings so a good accident can be recalled. Export them to move between browsers.</li>
                 <li><b>RECORD</b> captures the live output to a WAV file.</li>
             </ul>
         </details>
@@ -314,11 +262,9 @@
     <script>
         // Ambient "stream" tuning. Swings are how far each layer drifts around its own knob settings.
         const AMBIENT = {
-            minLayers: 2,
-            maxLayers: 5,
             volSwing: 0.25,          // layer breathes between 50% and 100% of its Vol knob
             panSwing: 0.35,          // slow stereo wander around its Pan knob
-            filterBase: 6000,        // Hz, centre of the slow low-pass "tide"
+            filterBase: 6000,        // Hz, centre of the slow low-pass "tide" (the brain's mood shifts it darker or brighter)
             filterSwingCents: 1800,  // +-1.5 octaves around filterBase
             reverseChance: 0.15,     // new drifting layers sometimes arrive backwards...
             octaveDownChance: 0.1,   // ...or an octave down (only while Sync is off)
@@ -341,7 +287,7 @@
 
         let audioCtx;
         let allFiles = [];
-        let catFiles = {}, bags = {}, removedFolders = {};
+        let catFiles = {}, bags = {};
         let activeTracks = [];
         let isPlaying = false;
         let isAmbientMode = false;
@@ -350,9 +296,7 @@
         let syncOn = false;
         let gridT0 = 0, lastMasterBpm = 120;
 
-        let roleRules = store.get('roles', {});
         let bpmMemory = store.get('bpm', {});
-        let snapshots = store.get('snapshots', []);
 
         let masterGain, trimGain, drivePre, driveNode, drivePost, dryGain;
         let delaySend, delayNode, feedbackFilter, feedbackGain;
@@ -670,20 +614,12 @@
         $('sl-density').addEventListener('input', (e) => { $('val-density').innerText = e.target.value; });
         $('sl-focus').addEventListener('input', (e) => { $('val-focus').innerText = e.target.value; showFocus(); });
         $('sl-density').addEventListener('change', () => {
-            // pull the next drift in if the slider was moved much shorter
-            const maxWait = parseFloat($('sl-density').value) * 1.3 * 1000;
+            // pull the next thought in if the slider was moved much shorter
+            const maxWait = parseFloat($('sl-density').value) * 2 * 1000;
             if (nextDriftAt && nextDriftAt - performance.now() > maxWait) scheduleAmbient();
         });
 
         function setStatus(msg) { $('status-label').innerText = msg; }
-
-        // ---------- settings drawer ----------
-        function toggleDrawer(open) {
-            const drawer = $('drawer');
-            const show = open === undefined ? !drawer.classList.contains('open') : open;
-            drawer.classList.toggle('open', show);
-            $('drawer-backdrop').hidden = !show;
-        }
 
         // ---------- tempo ----------
         function masterBpm() { return parseFloat($('in-bpm').value) || lastMasterBpm || 120; }
@@ -822,19 +758,17 @@
             allFiles = files;
             assignCategories(allFiles);
             catFiles = {};
-            removedFolders = {};
             allFiles.forEach(f => { (catFiles[f._cat] = catFiles[f._cat] || []).push(f); });
             bags = {};
             catHeat = {};
             grpHeat = {};
             Object.keys(catFiles).forEach(c => { bags[c] = []; });
-            renderRoles();
             const cats = Object.keys(catFiles).length;
-            setStatus(`Found ${allFiles.length} tracks${cats > 1 ? ` in ${cats} folders (roles in ☰)` : ''}`);
+            setStatus(`Found ${allFiles.length} tracks${cats > 1 ? ` in ${cats} folders` : ''}`);
             initAudio();
         }
 
-        // A file's role is its top-level subfolder inside whatever was loaded.
+        // A file's folder (_cat) is its top-level subfolder inside whatever was loaded; _grp is its exact subfolder.
         function assignCategories(files) {
             const paths = files.map(f => fileKey(f).split('/'));
             const firstSegs = new Set(paths.map(p => (p.length > 1 ? p[0] : '')));
@@ -854,29 +788,7 @@
             if (!catFiles[c]) return;
             catFiles[c] = catFiles[c].filter(f => f !== file);
             bags[c] = bags[c].filter(f => f !== file);
-            if (!catFiles[c].length) { delete catFiles[c]; delete bags[c]; renderRoles(); }
-        }
-
-        function removeFolder(cat) {
-            if (!catFiles[cat] || Object.keys(catFiles).length < 2) return;
-            removedFolders[cat] = catFiles[cat];
-            allFiles = allFiles.filter(f => f._cat !== cat);
-            delete catFiles[cat];
-            delete bags[cat];
-            activeTracks.filter(t => t.cat === cat).forEach(t => removeTrack(t, manualFade()));
-            renderRoles();
-            setStatus(`"${folderLabel(cat)}" taken out of the mix`);
-        }
-
-        function restoreFolder(cat) {
-            const files = removedFolders[cat];
-            if (!files) return;
-            delete removedFolders[cat];
-            catFiles[cat] = files;
-            bags[cat] = [];
-            allFiles.push(...files);
-            renderRoles();
-            setStatus(`"${folderLabel(cat)}" is back in the mix`);
+            if (!catFiles[c].length) { delete catFiles[c]; delete bags[c]; }
         }
 
         function shuffle(arr) {
@@ -903,7 +815,8 @@
         };
         function focusNow() {
             const el = $('sl-focus');
-            return clamp((el ? parseFloat(el.value) / 100 : 0.5) + focusWalk, 0, 1);
+            const moodLean = brainOn() ? mood().focus : 0;   // the ambient brain's mood leans focus in or out
+            return clamp((el ? parseFloat(el.value) / 100 : 0.5) + focusWalk + moodLean, 0, 1);
         }
         function stepFocus() {
             focusWalk = clamp(focusWalk * 0.92 + (Math.random() - 0.5) * 0.25, -0.4, 0.4);
@@ -924,7 +837,8 @@
         }
         const playingFiles = () => activeTracks.filter(t => !t.dead).map(t => t.file);
 
-        function drawFile(excludeKeys, okCat = () => true) {
+        // commit=false only peeks (the ambient brain looks at a few candidates before choosing one).
+        function drawFile(excludeKeys, okCat = () => true, commit = true) {
             const cats = [];
             Object.keys(catFiles).forEach(cat => {
                 if (!okCat(cat)) return;
@@ -941,19 +855,19 @@
                 * Math.pow(near, playing[c.cat] || 0));
             const f = wpick(pick.list, f => 1 / Math.sqrt(grpSize[f._grp] || 1)
                 / (1 + 2 * (1 - fo) * (grpHeat[f._grp] || 0)));
-            return noteDrawn(f);
+            return commit ? noteDrawn(f) : f;
         }
 
         // Another take from the same subfolder as something already in the mix (a related sound).
-        function drawSibling(excludeKeys, counts, nearFiles) {
+        function drawSibling(excludeKeys, nearFiles, commit = true) {
             const grps = [...new Set(nearFiles.map(f => f._grp))]
                 .filter(g => g !== LOOSE && (grpSize[g] || 0) > 1);
             shuffle(grps);
             for (const g of grps) {
                 const cat = g.split('/')[0];
-                if (!catFiles[cat] || !hasRoom(cat, counts)) continue;
+                if (!catFiles[cat]) continue;
                 const sib = catFiles[cat].filter(f => f._grp === g && !excludeKeys.has(fileKey(f)));
-                if (sib.length) return noteDrawn(sib[Math.floor(Math.random() * sib.length)]);
+                if (sib.length) { const f = sib[Math.floor(Math.random() * sib.length)]; return commit ? noteDrawn(f) : f; }
             }
             return null;
         }
@@ -1008,109 +922,41 @@
             return out;
         }
 
-        // ---------- folder roles ----------
-        function ruleFor(cat) {
-            const r = roleRules[cat] || {};
-            return { min: r.min || 0, max: r.max == null ? Infinity : r.max };
-        }
         function countCats(tracks) {
             const counts = {};
             tracks.forEach(t => { counts[t.cat] = (counts[t.cat] || 0) + 1; });
             return counts;
         }
-        const hasRoom = (cat, counts) => (counts[cat] || 0) < ruleFor(cat).max;
-        const missingForMins = counts => Object.keys(catFiles)
-            .reduce((sum, c) => sum + Math.max(0, ruleFor(c).min - (counts[c] || 0)), 0);
 
-        // Draws one file that fits the roles: folders under their minimum go first,
-        // then the preferred folder (used so swaps usually replace like with like), then anything with room.
-        // nearFiles: what the new sound joins (default: what's playing now), for related-sound picks.
-        function drawFitting(excludeKeys, counts, preferCat = null, nearFiles = null) {
-            stepFocus();
-            const needy = Object.keys(catFiles).filter(c => (counts[c] || 0) < ruleFor(c).min);
-            if (needy.length) {
-                const f = drawFile(excludeKeys, c => needy.includes(c));
-                if (f) return f;
-            }
+        // One file for the mix: sometimes a related take (more often at high focus), sometimes from a preferred
+        // folder (so swaps can replace like with like), otherwise the folder-first pick.
+        // nearFiles: what the new sound joins (default: what's playing now).
+        function drawFitting(excludeKeys, preferCat = null, nearFiles = null, commit = true) {
+            if (commit) stepFocus();
             if (Math.random() < 0.3 * focusNow()) {
-                const f = drawSibling(excludeKeys, counts, nearFiles || playingFiles());
+                const f = drawSibling(excludeKeys, nearFiles || playingFiles(), commit);
                 if (f) return f;
             }
-            if (preferCat && hasRoom(preferCat, counts)) {
-                const f = drawFile(excludeKeys, c => c === preferCat);
+            if (preferCat && catFiles[preferCat]) {
+                const f = drawFile(excludeKeys, c => c === preferCat, commit);
                 if (f) return f;
             }
-            return drawFile(excludeKeys, c => hasRoom(c, counts));
+            return drawFile(excludeKeys, undefined, commit);
         }
 
         function pickMixFiles(count, keep, leaving) {
-            const counts = countCats(keep);
             const chosen = new Set(keep.map(t => fileKey(t.file)));
             const avoid = new Set([...chosen, ...leaving.map(t => fileKey(t.file))]);
-            const target = Math.max(count, missingForMins(counts));
             const files = [];
-            while (files.length < target) {
+            while (files.length < count) {
                 const near = [...keep.map(t => t.file), ...files];
-                const f = drawFitting(avoid, counts, null, near) || drawFitting(chosen, counts, null, near);
+                const f = drawFitting(avoid, null, near) || drawFitting(chosen, null, near);
                 if (!f) break;
                 files.push(f);
                 chosen.add(fileKey(f));
                 avoid.add(fileKey(f));
-                counts[f._cat] = (counts[f._cat] || 0) + 1;
             }
             return files;
-        }
-
-        function renderRoles() {
-            const cats = Object.keys(catFiles).sort();
-            const list = $('roles-list');
-            list.innerHTML = '';
-            if (cats.length < 2) {
-                list.innerHTML = `<div class="empty-note">${allFiles.length
-                    ? 'This library has no subfolders yet.'
-                    : 'Nothing loaded yet.'} Load a folder with subfolders (e.g. <i>pads/</i>, <i>drums/</i>, <i>voices/</i>) and each one appears here.</div>`;
-            }
-            cats.forEach(cat => {
-                const r = ruleFor(cat);
-                const row = document.createElement('div');
-                row.className = 'role-row';
-                row.innerHTML = `
-                    <span class="role-name"></span>
-                    <label>Min <select data-k="min">${[0, 1, 2, 3].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>
-                    <label>Max <select data-k="max"><option value="">any</option><option value="0">off</option>${[1, 2, 3, 4].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>
-                    <button class="btn-grey btn-small" data-act="x" title="Take this folder out of the mix">✕</button>
-                `;
-                row.querySelector('.role-name').textContent = `${folderLabel(cat)} (${catFiles[cat].length})`;
-                row.querySelector('.role-name').title = folderLabel(cat);
-                const minSel = row.querySelector('[data-k="min"]'), maxSel = row.querySelector('[data-k="max"]');
-                minSel.value = String(r.min);
-                maxSel.value = r.max === Infinity ? '' : String(r.max);
-                const save = () => {
-                    roleRules[cat] = { min: parseInt(minSel.value, 10), max: maxSel.value === '' ? null : parseInt(maxSel.value, 10) };
-                    store.set('roles', roleRules);
-                };
-                minSel.addEventListener('change', save);
-                maxSel.addEventListener('change', save);
-                const x = row.querySelector('[data-act="x"]');
-                x.disabled = cats.length < 2;
-                x.addEventListener('click', () => removeFolder(cat));
-                list.appendChild(row);
-            });
-
-            const removed = $('roles-removed');
-            removed.innerHTML = '';
-            const gone = Object.keys(removedFolders).sort();
-            if (gone.length) {
-                removed.append('Taken out:');
-                gone.forEach(cat => {
-                    const b = document.createElement('button');
-                    b.className = 'btn-grey btn-small';
-                    b.textContent = `${folderLabel(cat)} ↺`;
-                    b.title = 'Put this folder back in the mix';
-                    b.addEventListener('click', () => restoreFolder(cat));
-                    removed.appendChild(b);
-                });
-            }
         }
 
         // ---------- tracks ----------
@@ -1131,6 +977,9 @@
                 slice: opts.slice ?? null,
                 held: !!opts.held, dead: false, row: null, stripEl: null,
                 bornAt: 0, loopsUntilHop: 0, watchedBoundary: 0,
+                // ambient brain: lift = temporary volume gesture, touchedAt = when you last played with it,
+                // life = how long it means to stay, profile = its sound character
+                lift: 1, touchedAt: -1e9, life: 0, profile: learnProfile(file, buffer),
                 // playback clock: loop-relative position `off` at time `t`, rate ramping linearly v0 -> v1 over r seconds
                 clock: { t: 0, off: 0, v0: 1, v1: 1, r: 0 },
                 playBuffer: buffer, loopStart: 0, loopEnd: 0,
@@ -1173,11 +1022,12 @@
             t.applyParams = function(tc = 0.03) {
                 const now = ctx.currentTime, amb = isAmbientMode;
                 const set = (param, v) => param.setTargetAtTime(v, now, tc);
-                set(t.volGain.gain, amb ? t.baseVol * (1 - AMBIENT.volSwing) : t.baseVol);
-                set(t.volDepth.gain, amb ? t.baseVol * AMBIENT.volSwing : 0);
+                const vol = amb ? t.baseVol * t.lift : t.baseVol;
+                set(t.volGain.gain, amb ? vol * (1 - AMBIENT.volSwing) : vol);
+                set(t.volDepth.gain, amb ? vol * AMBIENT.volSwing : 0);
                 set(t.panner.pan, t.basePan);
                 set(t.panDepth.gain, amb ? AMBIENT.panSwing : 0);
-                set(t.filter.frequency, amb ? AMBIENT.filterBase : openFreq);
+                set(t.filter.frequency, amb ? Math.min(openFreq, AMBIENT.filterBase * Math.pow(2, brain.tone)) : openFreq);
                 set(t.filterDepth.gain, amb ? AMBIENT.filterSwingCents : 0);
             };
 
@@ -1388,13 +1238,15 @@
                 btn.style.background = "var(--ambient)";
                 $('sl-density').disabled = false;
                 setStatus("Ambient Mode");
+                if (isPlaying) enterMood(Math.random() < 0.5 ? 'settling' : 'flowing');
             } else {
                 btn.innerText = "Mode: STANDARD";
                 btn.style.background = "var(--sync)";
                 $('sl-density').disabled = true;
                 setStatus("Standard Mode");
+                endGesture();
             }
-            activeTracks.forEach(t => t.applyParams(1.0));
+            activeTracks.forEach(t => { t.lift = 1; t.applyParams(1.0); });
             scheduleAmbient();
         }
 
@@ -1430,21 +1282,17 @@
         }
 
         // crossfade=true keeps the current mix playing until the new one is decoded, then blends into it.
-        // plan (from a snapshot) = [{file, opts}] replaces everything, held layers included.
-        async function startMix(crossfade, plan = null) {
+        async function startMix(crossfade) {
             const mixId = ++currentMixId;
             isPlaying = true;
             setPlayButton(true);
             clearTimeout(ambientTimer);
 
-            const keep = plan ? [] : activeTracks.filter(t => t.held);
+            const keep = activeTracks.filter(t => t.held);
             const leaving = activeTracks.filter(t => !keep.includes(t));
-            let items = plan;
-            if (!items) {
-                let count = isAmbientMode ? 2 + Math.floor(Math.random() * 2) : pickTrackCount();
-                count = Math.max(keep.length ? 0 : 1, count - keep.length);
-                items = pickMixFiles(count, keep, leaving).map(file => ({ file, opts: newLayerOpts(false) }));
-            }
+            let count = isAmbientMode ? 2 + Math.floor(Math.random() * 2) : pickTrackCount();
+            count = Math.max(keep.length ? 0 : 1, count - keep.length);
+            const items = pickMixFiles(count, keep, leaving).map(file => ({ file, opts: newLayerOpts(false) }));
 
             setStatus(`Loading ${items.length} tracks... Please wait.`);
             $('btn-next').disabled = true;
@@ -1481,8 +1329,10 @@
                 stopMix();
                 return setStatus("Couldn't decode those files - try NEXT MIX");
             }
-            setStatus(`Playing ${activeTracks.length} layers${isAmbientMode ? ' · drifting' : ''}`);
-            scheduleAmbient();
+            setStatus(`Playing ${activeTracks.length} layers${isAmbientMode ? ' · gathering' : ''}`);
+            endGesture();
+            if (isAmbientMode) enterMood('gathering');
+            scheduleAmbient(isAmbientMode ? rand(5, 12) : undefined);   // the first move comes soon while things gather
             startProgressLoop();
             clearInterval(loopWatchTimer);
             loopWatchTimer = setInterval(loopWatch, 100);
@@ -1497,6 +1347,9 @@
 
             clearTimeout(ambientTimer);
             clearInterval(loopWatchTimer);
+            stopListening();
+            brain.gesture = false;
+            clearTimeout(brain.gestureTimer);
             nextDriftAt = 0;
             gridT0 = 0;
             $('drift-next').innerText = '';
@@ -1511,19 +1364,20 @@
         }
 
         // ---------- swapping / layers ----------
-        async function replaceTrack(oldTrack, fade, quiet = false) {
+        // chooser(exclude, preferCat) picks the new file; the ambient brain passes its own. Both return the new track.
+        async function replaceTrack(oldTrack, fade, quiet = false, chooser = null) {
             const mixId = currentMixId;
-            const counts = countCats(activeTracks.filter(t => t !== oldTrack));
             const exclude = new Set(activeTracks.map(t => fileKey(t.file)));
             // like-for-like swaps: rare when focus is low, common when it's high (35% in the middle)
-            const file = drawFitting(exclude, counts, Math.random() < 0.1 + 0.5 * focusNow() ? oldTrack.cat : null);
-            if (!file) { if (!quiet) setStatus("No new files to swap!"); return false; }
+            const preferCat = Math.random() < 0.1 + 0.5 * focusNow() ? oldTrack.cat : null;
+            const file = chooser ? chooser(exclude, preferCat) : drawFitting(exclude, preferCat);
+            if (!file) { if (!quiet) setStatus("No new files to swap!"); return null; }
             if (!quiet) setStatus(`Swapping in ${file.name}...`);
 
             const buffer = await decodeFile(file);
-            if (!buffer || mixId !== currentMixId || !isPlaying) return false;
+            if (!buffer || mixId !== currentMixId || !isPlaying) return null;
             const idx = activeTracks.indexOf(oldTrack);
-            if (idx === -1) return false;
+            if (idx === -1) return null;
 
             const opts = Object.assign(
                 { baseVol: oldTrack.baseVol, basePan: oldTrack.basePan, speed: isSynced(oldTrack) ? 1 : oldTrack.speed },
@@ -1534,23 +1388,24 @@
             activeTracks[idx] = t;
             syncTrackRows();
             if (!quiet) setStatus(`Playing ${activeTracks.length} layers`);
-            return true;
+            return t;
         }
 
-        async function addLayer(fade, quiet = false) {
+        async function addLayer(fade, quiet = false, chooser = null) {
             const mixId = currentMixId;
-            const file = drawFitting(new Set(activeTracks.map(t => fileKey(t.file))), countCats(activeTracks));
-            if (!file) { if (!quiet) setStatus("Nothing left that fits - every file is playing or its folder is full"); return false; }
+            const exclude = new Set(activeTracks.map(t => fileKey(t.file)));
+            const file = chooser ? chooser(exclude, null) : drawFitting(exclude);
+            if (!file) { if (!quiet) setStatus("Nothing left to add - every file is already playing"); return null; }
 
             const buffer = await decodeFile(file);
-            if (!buffer || mixId !== currentMixId || !isPlaying) return false;
+            if (!buffer || mixId !== currentMixId || !isPlaying) return null;
 
             const t = createTrack(file, buffer, newLayerOpts(true));
             t.start(fade, 0);
             activeTracks.push(t);
             syncTrackRows();
             if (!quiet) setStatus(`Playing ${activeTracks.length} layers`);
-            return true;
+            return t;
         }
 
         function removeTrack(track, fade) {
@@ -1575,53 +1430,280 @@
             track.relaunch(fade);
         }
 
-        // ---------- ambient drift ----------
-        // Most of the time the longest-playing layer is the one that leaves, so sounds pass through like a stream.
-        function pickLeaving(list) {
-            if (Math.random() < 0.7) return list.reduce((a, b) => (a.bornAt <= b.bornAt ? a : b));
-            return list[Math.floor(Math.random() * list.length)];
+        // ---------- ambient brain ----------
+        // AMBIENT mode is run by a small "brain" instead of a fixed timer.
+        // - MOODS: it moves between settling, flowing, gathering, thinning and turning. Each mood has its own pace,
+        //   fade lengths, how many layers it wants, how dark or bright the filter tide sits, how close Focus stays,
+        //   and which moves it likes. A mood lasts a while (longer at a slow Pace), then leads into another.
+        // - TIMING: waits are skewed-random (lognormal) around the Pace slider and shaped by the mood. A change is
+        //   sometimes answered right away by another one, so moves come in little clusters between long still stretches.
+        // - LISTENING: it measures the live mix (loudness, how hard the limiter works, brightness) and gets to know
+        //   each sound the first time it's decoded (loudness, brightness, how busy it is; remembered between sessions).
+        //   A thick, squashed mix makes it let go; a dark mix invites something brighter; near-twins are avoided.
+        // - YOU: layers you touch stay longer. A sound you swap out or kill right after it arrived makes its folder
+        //   and session step back for a while.
+        // Everything it needs lives in this section, so it can be ported (e.g. to the Max device) on its own.
+        const MAX_LAYERS = 6;
+        const MOODS = {
+            settling:  { pace: 1.9,  fade: 1.5, focus: 0.2,   tone: -0.7, layers: [2, 3], dur: [80, 200],
+                         moves: { listen: 3, wander: 2, lift: 1.5, swap: 1, leave: 0.8, invite: 0.4 },
+                         next: { flowing: 3, thinning: 1.5, gathering: 1 } },
+            flowing:   { pace: 1.0,  fade: 1.0, focus: 0,     tone: 0,    layers: [3, 4], dur: [60, 160],
+                         moves: { swap: 3, invite: 1, leave: 1, wander: 1, lift: 1, listen: 1 },
+                         next: { settling: 2, gathering: 1.5, turning: 1, thinning: 1 } },
+            gathering: { pace: 0.7,  fade: 0.9, focus: -0.05, tone: 0.5,  layers: [4, 6], dur: [35, 90],
+                         moves: { invite: 3, swap: 1.5, lift: 0.5, listen: 0.5 },
+                         next: { flowing: 2, settling: 1.5, turning: 1 } },
+            thinning:  { pace: 1.3,  fade: 1.4, focus: 0.1,   tone: -0.3, layers: [1, 2], dur: [40, 110],
+                         moves: { leave: 3, hush: 1.5, listen: 1, wander: 1, swap: 0.5 },
+                         next: { settling: 2, gathering: 1.5, flowing: 1 } },
+            turning:   { pace: 0.35, fade: 0.6, focus: -0.35, tone: 0.25, layers: [2, 4], dur: [15, 40],
+                         moves: { swap: 4, invite: 1, leave: 1 },
+                         next: { flowing: 2, settling: 1.5 } },
+        };
+        const brain = {
+            mood: 'gathering', moodUntil: 0, want: 3, tone: 0, burst: 0, lastMove: '',
+            gesture: false, gestureTimer: null,
+            ear: { level: -60, squash: 0, bright: 0 }, analyser: null, earTimer: null, td: null, fd: null,
+        };
+        let soundProfiles = store.get('profiles', {}), profileSaveTimer = null;
+
+        const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+        const dB = v => 20 * Math.log10(v + 1e-9);
+        const octavesApart = (a, b) => Math.abs(Math.log2((a || 1) / (b || 1)));
+        const paceSec = () => parseFloat($('sl-density').value);
+        const brainOn = () => isAmbientMode && isPlaying;
+        const shortName = t => { const n = baseName(t.file); return n.length > 26 ? n.slice(0, 25) + '…' : n; };
+        const mood = () => MOODS[brain.mood];
+
+        // A sound's character, from 48 short windows spread across the file.
+        function profileOf(buffer) {
+            const d = buffer.getChannelData(0), sr = buffer.sampleRate, win = 2048, n = 48;
+            if (d.length < win * 2) return { rms: 0.1, bright: 1500, busy: 0 };
+            let sumR = 0, sumR2 = 0, sumB = 0, wB = 0;
+            for (let w = 0; w < n; w++) {
+                const s0 = Math.floor((d.length - win) * w / (n - 1));
+                let e = 0, zc = 0, prev = d[s0];
+                for (let i = s0; i < s0 + win; i++) { const v = d[i]; e += v * v; if ((v >= 0) !== (prev >= 0)) zc++; prev = v; }
+                const r = Math.sqrt(e / win);
+                sumR += r; sumR2 += r * r;
+                sumB += r * zc * sr / (2 * win); wB += r;   // zero crossings ~ brightness, weighted by loudness
+            }
+            const mean = sumR / n, sd = Math.sqrt(Math.max(0, sumR2 / n - mean * mean));
+            return { rms: +mean.toFixed(4), bright: Math.round(wB ? sumB / wB : 1500), busy: +(mean ? Math.min(1.5, sd / mean) : 0).toFixed(3) };
+        }
+        const profileKey = f => fileKey(f) + '|' + f.size;
+        function learnProfile(file, buffer) {
+            const k = profileKey(file);
+            if (!soundProfiles[k]) {
+                soundProfiles[k] = profileOf(buffer);
+                clearTimeout(profileSaveTimer);
+                profileSaveTimer = setTimeout(() => {
+                    const keys = Object.keys(soundProfiles);
+                    if (keys.length > 4000) keys.slice(0, keys.length - 4000).forEach(k => delete soundProfiles[k]);
+                    store.set('profiles', soundProfiles);
+                }, 3000);
+            }
+            return soundProfiles[k];
         }
 
-        async function ambientStep() {
-            const n = activeTracks.length, counts = countCats(activeTracks);
-            const maxLayers = Math.min(Math.max(AMBIENT.maxLayers, missingForMins({})), allFiles.length);
-            const free = activeTracks.filter(t => !t.held);
-            const removable = free.filter(t => (counts[t.cat] || 0) > ruleFor(t.cat).min);
-            const canAdd = n < maxLayers && Object.keys(catFiles).some(c => hasRoom(c, counts));
-            const fade = ambientFadeTime();
-            const r = Math.random();
-
-            // a folder over its max (roles changed mid-play) gets thinned out first
-            const overfull = free.filter(t => counts[t.cat] > ruleFor(t.cat).max);
-            if (overfull.length) {
-                const t = pickLeaving(overfull);
-                return n > AMBIENT.minLayers ? removeTrack(t, fade) : replaceTrack(t, fade, true);
+        // The ear: loudness and brightness of the mix before the limiter, and how much the limiter is squashing.
+        // Smoothed over a few seconds, so it reacts to the overall feel, not to single hits.
+        function startListening() {
+            if (!audioCtx || brain.earTimer) return;
+            if (!brain.analyser) {
+                brain.analyser = audioCtx.createAnalyser();
+                brain.analyser.fftSize = 2048;
+                brain.analyser.smoothingTimeConstant = 0.5;
+                busOut.connect(brain.analyser);
+                brain.td = new Float32Array(brain.analyser.fftSize);
+                brain.fd = new Float32Array(brain.analyser.frequencyBinCount);
             }
-            if ((n < AMBIENT.minLayers || missingForMins(counts) > 0) && canAdd) return addLayer(fade, true);
-            if (r < 0.2 && canAdd) return addLayer(fade, true);
-            if (r < 0.4 && removable.length && n > AMBIENT.minLayers) return removeTrack(pickLeaving(removable), fade);
-            if (r < 0.55 && sliceMode && free.length) {
-                // same sound, different moment of it
+            brain.earTimer = setInterval(() => {
+                const a = brain.analyser, ear = brain.ear;
+                a.getFloatTimeDomainData(brain.td);
+                let e = 0;
+                for (let i = 0; i < brain.td.length; i++) e += brain.td[i] * brain.td[i];
+                const level = 10 * Math.log10(e / brain.td.length + 1e-12);
+                a.getFloatFrequencyData(brain.fd);
+                const binHz = audioCtx.sampleRate / a.fftSize;
+                let num = 0, den = 0;
+                for (let i = 1; i < brain.fd.length; i++) { const m = Math.pow(10, brain.fd[i] / 20); num += m * i * binHz; den += m; }
+                const k = 0.12;
+                ear.level += (level - ear.level) * k;
+                ear.squash += (Math.abs(limiter.reduction || 0) - ear.squash) * k;
+                if (level > -60 && den > 0) ear.bright = ear.bright ? ear.bright + (num / den - ear.bright) * k : num / den;
+            }, 500);
+        }
+        function stopListening() { clearInterval(brain.earTimer); brain.earTimer = null; }
+
+        function enterMood(name) {
+            const m = MOODS[name];
+            brain.mood = name;
+            brain.moodUntil = performance.now() + rand(m.dur[0], m.dur[1]) * (paceSec() / 20) * 1000;
+            brain.want = clamp(Math.round(rand(m.layers[0] - 0.49, m.layers[1] + 0.49)), 1, Math.min(MAX_LAYERS, allFiles.length || 1));
+            brain.tone = m.tone + rand(-0.2, 0.2);
+            brain.burst = name === 'turning' ? 1 + Math.floor(Math.random() * 2) : 0;
+            activeTracks.forEach(t => t.applyParams(10));   // the filter tide turns slowly
+            showFocus();
+        }
+
+        // How long until the next thought: skewed (mostly near the pace, sometimes much longer), shaped by mood.
+        function nextWait() {
+            if (brain.burst > 0) { brain.burst--; return rand(2.5, 7); }
+            return clamp(paceSec() * mood().pace * Math.exp(gauss() * 0.55), 2.5, paceSec() * 6);
+        }
+
+        function chooseMove() {
+            const n = activeTracks.length, free = activeTracks.filter(t => !t.held && !t.dead), ear = brain.ear;
+            const w = Object.assign({ listen: 0, wander: 0, lift: 0, hush: 0, swap: 0, invite: 0, leave: 0 }, mood().moves);
+            if (!n) return 'invite';
+            const gap = brain.want - n;
+            w.invite = gap > 0 ? (w.invite + 1) * (1 + 1.5 * gap) : w.invite * 0.15;
+            w.leave = gap < 0 ? (w.leave + 1) * (1 + 1.5 * -gap) : w.leave * 0.3;
+            if (ear.squash > 3) { w.leave *= 2; w.invite *= 0.3; w.lift *= 0.4; }   // too thick: make space
+            if (ear.level < -42) w.invite *= 1.5;                                     // very quiet: some company
+            if (n >= Math.min(MAX_LAYERS, allFiles.length)) w.invite = 0;
+            if (n <= 1 || !free.length) w.leave = 0;
+            if (!free.length) w.swap = w.wander = 0;
+            if (n < 2 || brain.gesture) w.lift = 0;
+            if (n < 3 || brain.gesture) w.hush = 0;
+            if (brain.lastMove === 'lift' || brain.lastMove === 'hush') { w.lift *= 0.3; w.hush *= 0.3; }
+            w.listen = Math.max(0.2, w.listen);
+            const keys = Object.keys(w);
+            return wpick(keys, k => w[k]);
+        }
+
+        // Who leaves: mostly whoever has been here longest for its own life span, plus clashes, loudness and whim.
+        function chooseLeaver() {
+            const now = audioCtx.currentTime, free = activeTracks.filter(t => !t.held && !t.dead);
+            if (!free.length) return null;
+            const score = t => {
+                if (!t.life) t.life = paceSec() * rand(4, 10);
+                let s = (now - t.bornAt) / t.life;
+                if (now - t.touchedAt < 120) s *= 0.25;   // you just played with it: it stays
+                const p = t.profile;
+                if (p) activeTracks.forEach(o => {         // two sounds in the same register: one of them should go
+                    if (o !== t && o.profile && octavesApart(p.bright, o.profile.bright) < 0.4) s += 0.25 * (0.5 + p.busy);
+                });
+                if (p && brain.ear.squash > 3) s += clamp((dB(p.rms) + 30) / 20, 0, 1) * 0.5;
+                return s + rand(0, 0.35);
+            };
+            return wpick(free, t => Math.exp(2.5 * score(t)));
+        }
+
+        // Who comes in: looks at a few candidates and leans to the one that fits the moment. Unknown sounds get a
+        // curiosity bonus, so the brain keeps getting to know the library.
+        function brainChoose(exclude, preferCat) {
+            stepFocus();
+            const ex = new Set(exclude), cands = [];
+            for (let i = 0; i < 4; i++) {
+                const f = drawFitting(ex, preferCat, null, false);
+                if (!f) break;
+                cands.push(f);
+                ex.add(fileKey(f));
+            }
+            if (!cands.length) return null;
+            const playing = activeTracks.filter(t => !t.dead && t.profile), ear = brain.ear, m = brain.mood;
+            const f = wpick(cands, f => {
+                const p = soundProfiles[profileKey(f)];
+                if (!p) return 1.2;
+                let s = 1;
+                if (ear.bright && ear.level > -60) s *= 0.6 + Math.min(1.2, octavesApart(p.bright, ear.bright));   // fill what's missing
+                if (playing.some(t => octavesApart(p.bright, t.profile.bright) < 0.25)) s *= 0.5;                  // no near-twins
+                if (m === 'settling' || m === 'thinning') s *= 1.4 - 0.6 * Math.min(1, p.busy);                    // calm likes steady
+                if (m === 'gathering' || m === 'turning') s *= 0.8 + 0.5 * Math.min(1, p.busy);                    // busy likes motion
+                if (ear.squash > 3) s *= dB(p.rms) < -24 ? 1.4 : 0.7;
+                return s;
+            });
+            return noteDrawn(f);
+        }
+
+        // Lift one layer forward, or hush everything around one or two. Undone slowly after a while.
+        function gesture(kind) {
+            const live = activeTracks.filter(t => !t.dead);
+            const now = audioCtx.currentTime;
+            let text;
+            if (kind === 'lift') {
+                const star = wpick(live, t => (now - t.bornAt < 60 ? 2 : 1) * (now - t.touchedAt < 120 ? 2 : 1));
+                live.forEach(t => { t.lift = t === star ? 1.45 : 0.8; t.applyParams(4); });
+                text = `${shortName(star)} comes forward`;
+            } else {
+                const keep = shuffle([...live]).slice(0, Math.random() < 0.6 ? 1 : 2);
+                live.forEach(t => { t.lift = keep.includes(t) ? 1.15 : 0.3; t.applyParams(5); });
+                text = `everything hushes around ${keep.map(shortName).join(' & ')}`;
+            }
+            brain.gesture = true;
+            clearTimeout(brain.gestureTimer);
+            brain.gestureTimer = setTimeout(endGesture, paceSec() * mood().pace * rand(0.8, 2) * 1000);
+            return text;
+        }
+        function endGesture() {
+            clearTimeout(brain.gestureTimer);
+            if (!brain.gesture) return;
+            brain.gesture = false;
+            activeTracks.forEach(t => { t.lift = 1; t.applyParams(6); });
+        }
+
+        // Called when you swap or kill a layer: if it had only just arrived, its folder and session step back.
+        function brainNoteDislike(t) {
+            if (!audioCtx || audioCtx.currentTime - t.bornAt > 40) return;
+            catHeat[t.cat] = (catHeat[t.cat] || 0) + 2;
+            grpHeat[t.file._grp] = (grpHeat[t.file._grp] || 0) + 2;
+        }
+        const touch = t => { if (audioCtx) t.touchedAt = audioCtx.currentTime; };
+
+        async function think() {
+            if (performance.now() > brain.moodUntil) { const nx = mood().next; enterMood(wpick(Object.keys(nx), k => nx[k])); }
+            const m = mood();
+            if (Math.random() < 0.15) brain.want = clamp(brain.want + (Math.random() < 0.5 ? -1 : 1), m.layers[0], Math.min(m.layers[1], MAX_LAYERS));
+            const move = chooseMove();
+            brain.lastMove = move;
+            const fade = ambientFadeTime() * m.fade * rand(0.7, 1.4);
+            const say = txt => setStatus(`${brain.mood} · ${txt}`);
+            const reply = () => { if (!brain.burst && Math.random() < 0.2) brain.burst = 1; };
+
+            if (move === 'invite') {
+                const t = await addLayer(fade, true, brainChoose);
+                if (t) { say(`${shortName(t)} drifts in`); reply(); }
+            } else if (move === 'leave') {
+                const t = chooseLeaver();
+                if (t) { removeTrack(t, fade * 1.2); say(`letting ${shortName(t)} go`); }
+            } else if (move === 'swap') {
+                const t = chooseLeaver();
+                if (t) {
+                    const name = shortName(t), nt = await replaceTrack(t, fade, true, brainChoose);
+                    if (nt) { say(`${name} becomes ${shortName(nt)}`); reply(); }
+                }
+            } else if (move === 'wander') {
+                // same sound, another moment of it
+                const free = activeTracks.filter(t => !t.held && !t.dead);
                 const t = free[Math.floor(Math.random() * free.length)];
-                t.slice = makeSlice(t) || t.slice;
-                return t.relaunch(fade);
+                if (t) {
+                    if (t.slice) t.slice = makeSlice(t) || t.slice;
+                    t.relaunch(fade);
+                    say(`wandering inside ${shortName(t)}`);
+                }
+            } else if (move === 'lift' || move === 'hush') {
+                say(gesture(move));
+            } else {
+                say('listening');
             }
-            if (free.length) return replaceTrack(pickLeaving(free), fade, true);
         }
 
-        function scheduleAmbient() {
+        function scheduleAmbient(waitSec) {
             clearTimeout(ambientTimer);
             nextDriftAt = 0;
             $('drift-next').innerText = '';
-            if (!isPlaying || !isAmbientMode) return;
-
-            const waitMs = parseFloat($('sl-density').value) * rand(0.7, 1.3) * 1000;
+            if (!brainOn()) { stopListening(); endGesture(); return; }
+            startListening();
+            const waitMs = (waitSec ?? nextWait()) * 1000;
             nextDriftAt = performance.now() + waitMs;
             const mixId = currentMixId;
             ambientTimer = setTimeout(async () => {
                 if (mixId !== currentMixId) return;
                 nextDriftAt = 0;
-                await ambientStep();
+                await think();
                 if (mixId === currentMixId) scheduleAmbient();
             }, waitMs);
         }
@@ -1697,6 +1779,7 @@
                 if (!s) return setStatus(`${t.file.name} is too short to slice`);
                 t.slice = s;
                 t.loopsUntilHop = 0;
+                touch(t);
                 t.relaunch(isAmbientMode ? 1.5 : 0.05, true);
             });
             strip.addEventListener('pointercancel', () => {
@@ -1713,7 +1796,7 @@
             const tick = () => {
                 if (!isPlaying) return;
                 activeTracks.forEach(drawStrip);
-                const txt = nextDriftAt ? `next drift in ${Math.max(0, Math.ceil((nextDriftAt - performance.now()) / 1000))}s` : '';
+                const txt = nextDriftAt ? `${brain.mood} · next move ~${Math.max(0, Math.ceil((nextDriftAt - performance.now()) / 1000))}s` : '';
                 if (txt !== lastDriftText) { $('drift-next').innerText = txt; lastDriftText = txt; }
                 progressRaf = requestAnimationFrame(tick);
             };
@@ -1726,7 +1809,7 @@
             row.innerHTML = `
                 <div class="track-btns">
                     <button class="btn-orange btn-small" data-act="swap" title="Swap for another file">🔄</button>
-                    <button class="btn-grey btn-small" data-act="hold" title="Hold: drift, hop and NEXT MIX won't touch this layer">📌</button>
+                    <button class="btn-grey btn-small" data-act="hold" title="Hold: the ambient brain, hop and NEXT MIX won't touch this layer">📌</button>
                     <button class="btn-grey btn-small" data-act="slice" title="Loop a new random slice of this file">✂</button>
                     <button class="btn-grey btn-small" data-act="reverse" title="Play backwards">⇆</button>
                     <button class="btn-grey btn-small" data-act="remove" title="Fade this layer out">✕</button>
@@ -1762,18 +1845,22 @@
             const q = sel => row.querySelector(sel);
             q('[data-act="swap"]').addEventListener('click', (e) => {
                 e.currentTarget.disabled = true;
+                brainNoteDislike(track);
                 replaceTrack(track, manualFade());
             });
             q('[data-act="hold"]').addEventListener('click', () => {
                 track.held = !track.held;
+                touch(track);
                 updateRowControls(track);
             });
-            q('[data-act="slice"]').addEventListener('click', () => resliceTrack(track, isAmbientMode ? 3 : 0.1));
+            q('[data-act="slice"]').addEventListener('click', () => { touch(track); resliceTrack(track, isAmbientMode ? 3 : 0.1); });
             q('[data-act="reverse"]').addEventListener('click', () => {
+                touch(track);
                 track.reverse = !track.reverse;
                 track.relaunch(isAmbientMode ? 3 : 0.1);
             });
-            q('[data-act="remove"]').addEventListener('click', () => removeTrack(track, manualFade()));
+            q('[data-act="remove"]').addEventListener('click', () => { brainNoteDislike(track); removeTrack(track, manualFade()); });
+            row.addEventListener('input', () => touch(track));   // any knob you move counts as interest
             q('[data-ctl="vol"]').addEventListener('input', (e) => {
                 track.baseVol = parseFloat(e.target.value);
                 q('[data-val="vol"]').innerText = track.baseVol.toFixed(2);
@@ -1859,7 +1946,6 @@
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') return toggleDrawer(false);
             const tag = e.target.tagName;
             if (tag === 'BUTTON' || tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && e.target.type !== 'range')) return;
             if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1867,116 +1953,6 @@
             if (k === 'p') toggleMix();
             else if (k === 'n') startNewMix();
             else if (k === 'm') toggleMode();
-        });
-
-        // ---------- snapshots ----------
-        function saveSnapshot() {
-            if (!activeTracks.length) return setStatus("Nothing playing to save");
-            const name = $('snap-name').value.trim() || activeTracks.map(baseName).join(' + ').slice(0, 70);
-            snapshots.unshift({
-                name, savedAt: Date.now(),
-                ambient: isAmbientMode, slices: sliceMode, hop: hopEvery, sync: syncOn, bpm: masterBpm(),
-                fx: Object.fromEntries(['master', 'reverb', 'delay', 'drive', 'density'].map(id => [id, parseFloat($(`sl-${id}`).value)])),
-                layers: activeTracks.map(t => ({
-                    key: fileKey(t.file), name: t.file.name, vol: t.baseVol, pan: t.basePan, speed: t.speed,
-                    reverse: t.reverse, slice: t.slice, held: t.held,
-                })),
-            });
-            store.set('snapshots', snapshots);
-            $('snap-name').value = '';
-            renderSnapshots();
-            setStatus(`Saved snapshot "${name}"`);
-        }
-
-        function loadSnapshot(s) {
-            if (!ensureAudio()) return;
-            Object.entries(s.fx || {}).forEach(([id, v]) => {
-                const sl = $(`sl-${id}`);
-                if (!sl) return;
-                sl.value = v;
-                sl.dispatchEvent(new Event('input'));
-            });
-            if (!!s.ambient !== isAmbientMode) toggleMode();
-            setLoopMode(!!s.slices);
-            setHop(s.hop || 0);
-            if (s.bpm) { $('in-bpm').value = s.bpm; lastMasterBpm = s.bpm; }
-            if (!!s.sync !== syncOn) { syncOn = !s.sync; toggleSync(); }
-
-            const byKey = new Map(allFiles.map(f => [fileKey(f), f]));
-            const byName = new Map(allFiles.map(f => [f.name, f]));
-            const plan = [];
-            let missing = 0;
-            (s.layers || []).forEach(l => {
-                const file = byKey.get(l.key) || byName.get(l.name);
-                if (!file) { missing++; return; }
-                plan.push({ file, opts: { baseVol: l.vol, basePan: l.pan, speed: l.speed, reverse: l.reverse, slice: l.slice || null, held: l.held } });
-            });
-            if (!plan.length) return setStatus(`None of "${s.name}"'s files are in the loaded folder`);
-            startMix(isPlaying, plan).then(() => {
-                setStatus(`Loaded "${s.name}"` + (missing ? ` · ${missing} file(s) not in this folder` : ''));
-            });
-        }
-
-        function renderSnapshots() {
-            const list = $('snap-list');
-            list.innerHTML = '';
-            if (!snapshots.length) {
-                list.innerHTML = '<div class="empty-note">No snapshots yet. When a combination sounds good, hit 💾 Save.</div>';
-                return;
-            }
-            snapshots.forEach(s => {
-                const row = document.createElement('div');
-                row.className = 'snap-row';
-                row.innerHTML = `
-                    <span class="snap-name"></span>
-                    <span class="snap-info"></span>
-                    <button class="btn-small" data-act="load">▶ Load</button>
-                    <button class="btn-grey btn-small" data-act="del">✕</button>
-                `;
-                row.querySelector('.snap-name').textContent = s.name;
-                row.querySelector('.snap-name').title = (s.layers || []).map(l => l.name).join('\n');
-                row.querySelector('.snap-info').textContent =
-                    `${(s.layers || []).length} layers · ${s.ambient ? 'ambient' : 'standard'} · ${new Date(s.savedAt).toLocaleDateString()}`;
-                row.querySelector('[data-act="load"]').addEventListener('click', () => loadSnapshot(s));
-                const del = row.querySelector('[data-act="del"]');
-                del.addEventListener('click', () => {
-                    if (del.dataset.armed) {
-                        snapshots.splice(snapshots.indexOf(s), 1);
-                        store.set('snapshots', snapshots);
-                        renderSnapshots();
-                        return;
-                    }
-                    del.dataset.armed = '1';
-                    del.innerText = 'SURE?';
-                    setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.innerText = '✕'; } }, 3000);
-                });
-                list.appendChild(row);
-            });
-        }
-
-        function exportSnapshots() {
-            if (!snapshots.length) return setStatus("No snapshots to export yet");
-            const blob = new Blob([JSON.stringify(snapshots, null, 2)], { type: 'application/json' });
-            downloadBlob(blob, `AlHut_snapshots_${new Date().toISOString().slice(0, 10)}.json`);
-        }
-
-        $('snap-import').addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            e.target.value = '';
-            if (!file) return;
-            try {
-                const data = JSON.parse(await file.text());
-                const incoming = (Array.isArray(data) ? data : [data]).filter(s => s && Array.isArray(s.layers));
-                if (!incoming.length) throw new Error('no snapshots');
-                const seen = new Set(snapshots.map(s => s.name + s.savedAt));
-                const added = incoming.filter(s => !seen.has(s.name + s.savedAt));
-                snapshots = [...added, ...snapshots];
-                store.set('snapshots', snapshots);
-                renderSnapshots();
-                setStatus(`Imported ${added.length} snapshot(s)`);
-            } catch (err) {
-                setStatus("That file isn't a snapshot export");
-            }
         });
 
         function downloadBlob(blob, filename) {
@@ -2089,8 +2065,6 @@
             return view.buffer;
         }
 
-        renderRoles();
-        renderSnapshots();
     </script>
 </body>
 </html>

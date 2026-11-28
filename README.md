@@ -13,16 +13,14 @@ Everything runs client-side with the Web Audio API. No install, no server, nothi
 
 ## What's new in this update
 
-- **Slices mode**: loop short random pieces of files instead of whole files, like instant samples, with an optional **Hop** that jumps each slice to a new spot every 1, 2 or 4 loops.
-- **Tempo sync**: lock layers that have a BPM to one shared grid, bar-aligned.
-- **Folder Roles**: each subfolder of your library becomes a role (pads, drums, voices...) with its own min/max layer count.
-- **Waveform strip on every layer**: see the whole file, the looping slice (yellow) and the playhead (red). Click or drag to move the slice.
-- **Hold / reverse / re-slice** per layer, plus per-layer speed, pan, volume and BPM.
-- **Master FX**: Reverb, Delay and Drive, with a limiter and safety clipper so the output never hard-clips.
-- **Snapshots**: save a moment (layers and settings), recall it later, export/import as JSON.
-- **Better recorder**: captures on the audio thread (AudioWorklet), stores 16-bit PCM and pages to disk, so long sessions don't drop audio or eat memory.
-- **Drag and drop** files or whole folders anywhere on the page, and **keyboard shortcuts**.
-- Seamless loops: crossfaded loop points and click-free fades everywhere.
+- **An ambient brain.** AMBIENT mode is no longer a fixed timer. It moves through moods (*settling, flowing, gathering, thinning, turning*), each with its own pace, fade lengths, number of layers and darker or brighter filter tide. Its timing is skewed and clustered: a few moves close together, then long still stretches.
+- **It listens.** It measures the live mix (loudness, how hard the limiter works, brightness) and gets to know each sound the first time it plays (loudness, brightness, how busy it is; remembered between sessions). It lets go when the mix gets thick, invites what's missing and avoids near-twins.
+- **New gestures**: bring one layer forward, hush everything around one or two, wander to another moment inside a sound, or just listen.
+- **It learns from you**: layers you touch stay longer; a sound you swap or kill right after it arrives makes its folder step back.
+- **Pace** (was *Drift Every*) sets roughly how often it moves.
+- Removed: Folder Roles settings and Snapshots, to keep the instrument simple.
+
+Earlier: slices and hop, tempo sync, waveform strips, hold/reverse/re-slice per layer, master reverb/delay/drive with a limiter, a recorder that captures on the audio thread, drag and drop, keyboard shortcuts, folder-first picking with Focus.
 
 ---
 
@@ -37,14 +35,16 @@ Everything runs client-side with the Web Audio API. No install, no server, nothi
 | Control | What it does |
 |---|---|
 | **STANDARD** | Holds the current combination until you change it. |
-| **AMBIENT** | Keeps drifting. Every ~10 to 60 s (the *Drift Every* slider) one layer slowly fades out and another fades in. The longest-playing layer usually leaves, so sounds pass through like a stream. Each layer also slowly breathes in volume, pan and filter. |
+| **AMBIENT** | Hands the mix to the brain (below). Each layer also slowly breathes in volume, pan and filter. |
+| **Pace** | Roughly how often the brain makes a move (10 to 60 s). Its mood stretches and squeezes this. |
+| **Focus** | How the next sounds are picked: low jumps across the whole library, high stays close (same folder, same session as what's playing). It wanders a little by itself; in AMBIENT the mood leans it in or out. |
 | **Loops: FULL / SLICES** | FULL loops whole files. SLICES loops short pieces. |
 | **Hop** | In SLICES mode, every slice jumps to a new random spot of its file every 1, 2 or 4 loops. |
 | **Sync** | Locks layers to one tempo grid. Give a file a BPM by putting it in the name (`beat_120bpm.wav`) or typing it in the layer's BPM box. Files without a BPM float freely. A 70 BPM loop plays as 140 inside a 140 mix. |
 
 ### Per layer
 
-- 📌 **Hold**: drift, hop and Next Mix leave this layer alone.
+- 📌 **Hold**: the brain, hop and Next Mix leave this layer alone.
 - 🔄 **Swap** it for a fresh random file without stopping the mix.
 - ✂ **Cut** a new loop slice from the file.
 - ⇆ **Reverse** it.
@@ -61,13 +61,17 @@ tracks -> master gain -> auto trim -> drive -+-> dry ---------+
                                              +-> reverb ------+
 ```
 
-### Folder Roles (☰ Settings)
+### The ambient brain
 
-If your library has subfolders (e.g. `pads`, `drums`, `voices`), each one is a role. Set how many layers it may bring in, like "always 1 pad, max 1 drum". **✕** takes a folder out of the mix; **Max: off** keeps it out every time. Swaps prefer replacing a layer with one from the same role.
+| Mood | Feels like | Layers | Moves it likes |
+|---|---|---|---|
+| **settling** | slow, darker, stays close | 2-3 | listening, wandering inside sounds, bringing one forward |
+| **flowing** | the stream | 3-4 | swapping, a bit of everything |
+| **gathering** | brighter, filling up | 4-6 | inviting new sounds |
+| **thinning** | breathing out | 1-2 | letting go, hushing around one sound |
+| **turning** | a quick change of scene, jumps far | 2-4 | swaps in fast succession |
 
-### Snapshots
-
-Name a moment and **Save** it: layers, slices and settings. Recall it any time. **Export / Import** moves snapshots between browsers as JSON.
+Which layer leaves depends on how long it has been there for its own life span, whether it clashes with another sound in the same register, and how thick the mix is. Which sound comes in: it looks at a few candidates and leans to the one that fills what the mix is missing. Sounds it has never heard get a curiosity bonus. The status line tells you what it's doing ("settling · pad3 comes forward").
 
 ### Recording
 
