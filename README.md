@@ -13,6 +13,7 @@ Everything runs client-side with the Web Audio API. No install, no server, nothi
 
 ## What's new in this update
 
+- **A hand-drawn interface.** Every label, button, frame and slider is scanned from a page I drew by hand (in `ui/`); text without a drawing uses a handwritten font.
 - **An ambient brain.** AMBIENT mode is no longer a fixed timer. It moves through moods (*settling, flowing, gathering, thinning, turning*), each with its own pace, fade lengths, number of layers and darker or brighter filter tide. Its timing is skewed and clustered: a few moves close together, then long still stretches.
 - **It listens.** It measures the live mix (loudness, how hard the limiter works, brightness) and gets to know each sound the first time it plays (loudness, brightness, how busy it is; remembered between sessions). It lets go when the mix gets thick, invites what's missing and avoids near-twins.
 - **New gestures**: bring one layer forward, hush everything around one or two, wander to another moment inside a sound, or just listen.
@@ -85,7 +86,7 @@ Which layer leaves depends on how long it has been there for its own life span, 
 
 ## Running it
 
-Just open `index.html` in a modern browser (Chrome, Edge, Firefox), or use the itch.io link above. Keep `mixerabokalleb_logo.*` and `your_background.gif` next to it.
+Just open `index.html` in a modern browser (Chrome, Edge, Firefox), or use the itch.io link above. Keep `mixerabokalleb_logo.*`, `your_background.gif` and the `ui/` folder next to it.
 
 Note: when opened straight from disk some browsers can't use AudioWorklet; the recorder falls back to a ScriptProcessor automatically.
 
