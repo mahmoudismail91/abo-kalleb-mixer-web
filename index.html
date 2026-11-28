@@ -95,14 +95,25 @@
             border: 0; border-bottom: 2px solid var(--pencil); border-radius: 0; padding: 0 4px;
         }
         input[type="number"] { width: 62px; }
-        /* empty BPM boxes show the drawn "auto" */
-        input.bpm:placeholder-shown { background: url('ui/auto.webp') left 2px center / auto 72% no-repeat; }
+        /* BPM boxes sit on a drawn pencil line; empty ones show the drawn "auto" */
+        input.bpm { border-bottom: 0; padding-bottom: 3px; background: url('ui/line.webp') left bottom / 100% 4px no-repeat; }
+        input.bpm:placeholder-shown {
+            background: url('ui/auto.webp') left 2px center / auto 68% no-repeat, url('ui/line.webp') left bottom / 100% 4px no-repeat;
+        }
+        .bpm-box > img { height: 22px; width: auto; display: block; }
+
+        /* numbers are written with the drawn digits (each keeps its own drawn size), dot, colon and % */
+        .ink-num { display: inline-flex; align-items: flex-end; height: 1.15em; vertical-align: -0.2em; white-space: pre; }
+        .ink-num img { display: block; width: auto; margin: 0 -0.03em; }
+        .ink-num img.dot { height: 0.3em; margin: 0 0.04em; }
+        .ink-num img.pct { height: 0.85em; margin-left: 0.08em; }
+        .ink-num img.colon { height: 0.75em; margin: 0 0.06em 0.1em; }
         select { cursor: pointer; }
 
         .knob { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 130px; }
         .knob-label { display: flex; align-items: center; gap: 6px; height: 34px; white-space: nowrap; }
         .knob-label img { height: 26px; width: auto; display: block; }
-        .val { font-size: 17px; }
+        .val { font-size: 21px; }
         .sub { font-size: 15px; color: var(--pencil); min-height: 1.2em; }
 
         #status-label { font-size: 18px; text-align: right; flex: 1; min-width: 180px; }
@@ -126,7 +137,9 @@
         #btn-play .p-play { display: inline-flex; align-items: center; gap: 8px; }
         #btn-next img { height: 48px; }
         #btn-record img { height: 28px; }
-        #btn-record.recording img { animation: rec-pulse 1s ease-in-out infinite; filter: drop-shadow(0 0 4px #ff3355); }
+        #btn-record img.word-img { height: 36px; }
+        #rec-time { font-size: 22px; }
+        #btn-record.recording img:first-child { animation: rec-pulse 1s ease-in-out infinite; filter: drop-shadow(0 0 4px #ff3355); }
         @keyframes rec-pulse { 50% { transform: scale(0.8); } }
         .load img.icon { height: 34px; }
         .load img.word-img { height: 30px; }
@@ -220,8 +233,8 @@
                     <input type="file" id="files-upload" multiple accept="audio/*,.mp3,.wav,.flac,.ogg,.oga,.m4a,.aac,.aif,.aiff,.opus,.webm">
                 </label>
                 <div class="row" style="justify-content: flex-start;">
-                    <button class="text-btn" onclick="randomizeVolumes()">randomize volumes</button>
-                    <button class="text-btn" onclick="resetKnobs()">reset knobs</button>
+                    <button onclick="randomizeVolumes()" title="Randomise volumes"><img src="ui/randomise.webp" alt="Randomise volumes" style="height: 24px;"></button>
+                    <button onclick="resetKnobs()" title="Reset knobs (speed and pan back to normal)">reset <img src="ui/knobs.webp" alt="knobs" style="height: 24px;"></button>
                 </div>
             </div>
             <div class="col" style="flex: 1.4; align-items: center;">
@@ -230,9 +243,9 @@
                         <span class="p-play"><img class="tri" src="ui/triangle.webp" alt=""><img class="word-img" src="ui/play.webp" alt="Play"></span>
                         <span class="p-stop"><img src="ui/stop.webp" alt="Stop"></span>
                     </button>
-                    <button id="btn-next" onclick="startNewMix()" title="Next mix: roll a new combination"><img src="ui/dice.webp" alt=""> next mix</button>
+                    <button id="btn-next" onclick="startNewMix()" title="Next mix: roll a new combination"><img src="ui/dice.webp" alt=""><img src="ui/nextmix.webp" alt="Next mix" style="height: 34px;"></button>
                 </div>
-                <button id="btn-record" onclick="toggleRecord()" title="Record the output to a WAV file"><img src="ui/dot.webp" alt=""> <span id="rec-text">record</span></button>
+                <button id="btn-record" onclick="toggleRecord()" title="Record the output to a WAV file"><img src="ui/dot.webp" alt=""><img class="word-img" src="ui/record.webp" alt="Record"><span id="rec-time"></span></button>
             </div>
         </div>
 
@@ -257,7 +270,7 @@
                     <button id="btn-sync" onclick="toggleSync()" title="Lock layers that have a BPM to one tempo grid" aria-label="Sync">
                         <img class="sync-word" src="ui/sync.webp" alt=""><img class="colon" src="ui/colon.webp" alt=""><img class="ball" src="ui/ball.webp" alt="">
                     </button>
-                    <label class="bpm-box">bpm <input type="number" class="bpm" id="in-bpm" min="40" max="240" step="0.1" placeholder=" "></label>
+                    <label class="bpm-box"><img src="ui/bpm.webp" alt="bpm"> <input type="number" class="bpm" id="in-bpm" min="40" max="240" step="0.1" placeholder=" "></label>
                 </div>
                 <div id="status-label">ready to load files...</div>
             </div>
@@ -270,7 +283,7 @@
                         <input type="range" id="sl-density" min="10" max="60" value="20" step="1" disabled>
                     </div>
                     <div class="knob" title="How the next sounds are picked. Low: jump across the whole library. High: stay close (same folder, same session as what's playing). It also wanders a little by itself.">
-                        <div class="knob-label"><span>focus:</span> <span class="val" id="val-focus">50</span> <span class="sub" id="val-focus-now"></span></div>
+                        <div class="knob-label"><img src="ui/focus.webp" alt="focus" style="height: 30px;"> <span class="val" id="val-focus">50</span> <span class="sub" id="val-focus-now"></span></div>
                         <input type="range" id="sl-focus" min="0" max="100" value="50" step="1">
                     </div>
                     <div class="knob">
@@ -303,7 +316,7 @@
 
         <div class="frame">
             <div class="row" style="margin-bottom: 8px;">
-                <h3>active tracks</h3>
+                <h3><img src="ui/active.webp" alt="active tracks" style="height: 28px; display: block;"></h3>
                 <button onclick="addLayerManual()" title="Add one more layer"><img src="ui/cross.webp" alt="" style="height: 34px;"> add layer</button>
             </div>
             <div id="tracks-container"></div>
@@ -671,14 +684,14 @@
 
         ['master', 'reverb', 'delay', 'drive'].forEach(id => {
             $(`sl-${id}`).addEventListener('input', (e) => {
-                $(`val-${id}`).innerText = parseFloat(e.target.value).toFixed(2);
+                inkNum($(`val-${id}`), pctText(parseFloat(e.target.value)));
                 if (id === 'drive') showDrive();
                 applyMaster(id);
             });
         });
 
-        $('sl-density').addEventListener('input', (e) => { $('val-density').innerText = e.target.value; });
-        $('sl-focus').addEventListener('input', (e) => { $('val-focus').innerText = e.target.value; showFocus(); });
+        $('sl-density').addEventListener('input', (e) => { inkNum($('val-density'), e.target.value); });
+        $('sl-focus').addEventListener('input', (e) => { inkNum($('val-focus'), e.target.value); showFocus(); });
         $('sl-density').addEventListener('change', () => {
             // pull the next thought in if the slider was moved much shorter
             const maxWait = parseFloat($('sl-density').value) * 2 * 1000;
@@ -686,6 +699,28 @@
         });
 
         function setStatus(msg) { $('status-label').innerText = msg; }
+
+        // Writes a value with the drawn digits; anything that isn't a digit, dot, colon or % stays as text.
+        const DIGIT_H = [46, 67, 62, 65, 57, 66, 68, 66, 65, 62];   // as drawn, so they keep their own sizes
+        function inkNum(el, str) {
+            str = String(str);
+            if (!el || el._ink === str) return;
+            el._ink = str;
+            el.classList.add('ink-num');
+            el.textContent = '';
+            for (const ch of str) {
+                const img = document.createElement('img');
+                img.alt = ch;
+                if (ch >= '0' && ch <= '9') { img.src = `ui/d${ch}.webp`; img.style.height = (DIGIT_H[ch] / 64).toFixed(2) + 'em'; }
+                else if (ch === '.') { img.src = 'ui/ddot.webp'; img.className = 'dot'; }
+                else if (ch === '%') { img.src = 'ui/pct.webp'; img.className = 'pct'; }
+                else if (ch === ':') { img.src = 'ui/colon.webp'; img.className = 'colon'; }
+                else { el.appendChild(document.createTextNode(ch)); continue; }
+                el.appendChild(img);
+            }
+        }
+        const pctText = v => `${Math.round(v * 100)}%`;
+        const panText = v => (Math.abs(v) < 0.005 ? '0' : `${v < 0 ? 'L' : 'R'} ${Math.round(Math.abs(v) * 100)}`);
 
         // Drive's label is the splotch drawing: it gets bigger and dirtier as Drive goes up.
         function showDrive() {
@@ -896,7 +931,7 @@
         }
         function showFocus() {
             const el = $('val-focus-now');
-            if (el) el.innerText = `now ${Math.round(focusNow() * 100)}`;
+            if (el) inkNum(el, `now ${Math.round(focusNow() * 100)}`);
         }
         function noteDrawn(f) {
             const i = bags[f._cat] ? bags[f._cat].indexOf(f) : -1;
@@ -1420,7 +1455,7 @@
             clearTimeout(brain.gestureTimer);
             nextDriftAt = 0;
             gridT0 = 0;
-            $('drift-next').innerText = '';
+            inkNum($('drift-next'), '');
             cancelAnimationFrame(progressRaf);
 
             activeTracks.forEach(t => t.fadeOut(0.25));
@@ -1762,7 +1797,7 @@
         function scheduleAmbient(waitSec) {
             clearTimeout(ambientTimer);
             nextDriftAt = 0;
-            $('drift-next').innerText = '';
+            inkNum($('drift-next'), '');
             if (!brainOn()) { stopListening(); endGesture(); return; }
             startListening();
             const waitMs = (waitSec ?? nextWait()) * 1000;
@@ -1865,7 +1900,7 @@
                 if (!isPlaying) return;
                 activeTracks.forEach(drawStrip);
                 const txt = nextDriftAt ? `${brain.mood} · next ~${Math.max(0, Math.ceil((nextDriftAt - performance.now()) / 1000))}s` : '';
-                if (txt !== lastDriftText) { $('drift-next').innerText = txt; lastDriftText = txt; }
+                if (txt !== lastDriftText) { inkNum($('drift-next'), txt); lastDriftText = txt; }
                 progressRaf = requestAnimationFrame(tick);
             };
             tick();
@@ -1888,18 +1923,18 @@
                 </div>
 
                 <div class="knob">
-                    <div class="knob-label">vol: <span class="val" data-val="vol"></span></div>
+                    <div class="knob-label"><img src="ui/vol.webp" alt="vol" style="height: 22px;"> <span class="val" data-val="vol"></span></div>
                     <input type="range" data-ctl="vol" min="0" max="1" step="0.01">
                 </div>
                 <div class="knob">
-                    <div class="knob-label">speed: <span class="val" data-val="spd"></span></div>
+                    <div class="knob-label"><img src="ui/speed.webp" alt="speed" style="height: 22px;"> <span class="val" data-val="spd"></span></div>
                     <input type="range" data-ctl="spd" min="0.5" max="2.0" step="0.01">
                 </div>
                 <div class="knob">
-                    <div class="knob-label">pan: <span class="val" data-val="pan"></span></div>
+                    <div class="knob-label"><img src="ui/pan.webp" alt="pan" style="height: 24px;"> <span class="val" data-val="pan"></span></div>
                     <input type="range" data-ctl="pan" min="-1" max="1" step="0.01">
                 </div>
-                <label class="bpm-box">bpm <input type="number" class="bpm" data-ctl="bpm" min="40" max="300" step="0.1" placeholder=" "></label>
+                <label class="bpm-box"><img src="ui/bpm.webp" alt="bpm"> <input type="number" class="bpm" data-ctl="bpm" min="40" max="300" step="0.1" placeholder=" "></label>
 
                 <canvas class="strip" title="Click or drag to move the loop slice here"></canvas>
             `;
@@ -1931,16 +1966,16 @@
             row.addEventListener('input', () => touch(track));   // any knob you move counts as interest
             q('[data-ctl="vol"]').addEventListener('input', (e) => {
                 track.baseVol = parseFloat(e.target.value);
-                q('[data-val="vol"]').innerText = track.baseVol.toFixed(2);
+                inkNum(q('[data-val="vol"]'), pctText(track.baseVol));
                 track.applyParams();
             });
             q('[data-ctl="spd"]').addEventListener('input', (e) => {
                 track.setSpeed(parseFloat(e.target.value));
-                q('[data-val="spd"]').innerText = track.speed.toFixed(2);
+                inkNum(q('[data-val="spd"]'), track.speed.toFixed(2));
             });
             q('[data-ctl="pan"]').addEventListener('input', (e) => {
                 track.basePan = parseFloat(e.target.value);
-                q('[data-val="pan"]').innerText = track.basePan.toFixed(2);
+                inkNum(q('[data-val="pan"]'), panText(track.basePan));
                 track.applyParams();
             });
             q('[data-ctl="bpm"]').addEventListener('change', (e) => {
@@ -1969,9 +2004,9 @@
             r.querySelector('[data-ctl="spd"]').value = t.speed;
             r.querySelector('[data-ctl="spd"]').disabled = synced;
             r.querySelector('[data-ctl="pan"]').value = t.basePan;
-            r.querySelector('[data-val="vol"]').innerText = t.baseVol.toFixed(2);
-            r.querySelector('[data-val="spd"]').innerText = t.speed.toFixed(2) + (synced ? ' sync' : '');
-            r.querySelector('[data-val="pan"]').innerText = t.basePan.toFixed(2);
+            inkNum(r.querySelector('[data-val="vol"]'), pctText(t.baseVol));
+            inkNum(r.querySelector('[data-val="spd"]'), t.speed.toFixed(2) + (synced ? ' sync' : ''));
+            inkNum(r.querySelector('[data-val="pan"]'), panText(t.basePan));
             const bpmInput = r.querySelector('[data-ctl="bpm"]');
             if (document.activeElement !== bpmInput) bpmInput.value = t.bpm || '';
 
@@ -1992,7 +2027,7 @@
             activeTracks.forEach((t, i) => {
                 if (!t.row) buildRow(t);
                 if (container.children[i] !== t.row) container.insertBefore(t.row, container.children[i] || null);
-                t.row.querySelector('.track-num').innerText = `${i + 1}.`;
+                inkNum(t.row.querySelector('.track-num'), `${i + 1}`);
             });
             updateLayerTrim();
         }
@@ -2042,7 +2077,7 @@
             const s = Math.floor((Date.now() - recSession.startedAt) / 1000);
             const hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
             const time = (hh ? hh + ':' : '') + String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
-            $('rec-text').innerText = `stop rec ${time}`;
+            inkNum($('rec-time'), time);
         }
 
         function toggleRecord() {
@@ -2066,7 +2101,7 @@
                 const sess = recSession;
                 recSession = null;
                 clearInterval(recTimer);
-                $('rec-text').innerText = 'record';
+                inkNum($('rec-time'), '');
                 btn.classList.remove('recording');
                 setStatus("Processing WAV file. Please wait...");
                 // the worklet sends its last few milliseconds, then 'done' triggers the export
@@ -2134,6 +2169,11 @@
             return view.buffer;
         }
 
+
+        // write the starting values with the drawn digits
+        ['master', 'reverb', 'delay', 'drive'].forEach(id => inkNum($(`val-${id}`), pctText(parseFloat($(`sl-${id}`).value))));
+        inkNum($('val-density'), $('sl-density').value);
+        inkNum($('val-focus'), $('sl-focus').value);
     </script>
 </body>
 </html>
