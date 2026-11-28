@@ -13,6 +13,7 @@ Everything runs client-side with the Web Audio API. No install, no server, nothi
 
 ## What's new in this update
 
+- **A drawn, living background.** Scanned paper with a hanging pencil net that sways, a row of trees that boil through six drawings (faster when the music is loud), and brush-stroke birds flapping across. One light timer, paused when the tab is hidden.
 - **Drawn volume strokes.** Every volume slider is a hand-drawn zigzag: inked up to the handle, faint after it, and the ink breathes with how loud that layer (or the whole mix) really is. Each layer gets its own stroke.
 - **Living drawings.** A panel of hand-drawn frames flickered like loop animations and driven by the music: a level meter, a six-line spectrum, a boiling blob, shimmering dots, hit pulses, and the ambient brain's eye. Three drawings are effect pads you hold: spiral = reverb throw, drips = delay throw, grass = drive burst (keys R, D, G). One small analyser; nothing runs while stopped.
 - **A hand-drawn interface.** Every label, button, frame and slider is scanned from a page I drew by hand (in `ui/`); text without a drawing uses a handwritten font.
@@ -88,7 +89,7 @@ Which layer leaves depends on how long it has been there for its own life span, 
 
 ## Running it
 
-Just open `index.html` in a modern browser (Chrome, Edge, Firefox), or use the itch.io link above. Keep `mixerabokalleb_logo.*`, `your_background.gif` and the `ui/` folder next to it.
+Just open `index.html` in a modern browser (Chrome, Edge, Firefox), or use the itch.io link above. Keep `mixerabokalleb_logo.*` and the `ui/` folder next to it.
 
 Note: when opened straight from disk some browsers can't use AudioWorklet; the recorder falls back to a ScriptProcessor automatically.
 

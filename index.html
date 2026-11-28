@@ -22,16 +22,31 @@
         body {
             font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
             font-size: 18px; color: var(--ink);
-            background-color: #ffffff;
+            /* the scanned paper, a shade darker than the panels so they stand off it */
+            background: linear-gradient(rgba(120, 96, 60, 0.08), rgba(120, 96, 60, 0.08)), url('ui/paper.webp');
             margin: 0; padding: 20px;
             display: flex; flex-direction: column; align-items: center;
         }
-        /* The animated background lives on its own fixed layer: scrolling no longer repaints it every frame. */
-        body::before {
-            content: ''; position: fixed; inset: 0; z-index: -1;
-            background: url('your_background.gif') repeat;
-            will-change: transform;
+        /* Background: the drawn landscape on its own fixed layer. The net sways, trees boil through their six
+           drawings, birds flap through theirs while drifting across. Only transforms and frame swaps: cheap. */
+        #bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+        #bg img { display: block; height: auto; }
+        #bg .net {
+            position: absolute; left: 50%; top: -12px; width: min(1250px, 118vw); translate: -50% 0; opacity: 0.6;
+            transform-origin: 50% 0; animation: net-sway 13s ease-in-out infinite alternate;
         }
+        @keyframes net-sway { from { rotate: -0.7deg; } to { rotate: 0.7deg; } }
+        .bg-tree, .bg-bird > span { display: grid; }
+        .bg-tree > img, .bg-bird img { grid-area: 1 / 1; visibility: hidden; }
+        .bg-tree > img.on, .bg-bird img.on { visibility: visible; }
+        .bg-tree { position: absolute; bottom: -4px; place-items: end center; }
+        .bg-bird { position: absolute; left: 0; animation: bird-fly var(--dur) linear infinite; animation-delay: var(--delay); }
+        .bg-bird.back { animation-direction: reverse; }
+        .bg-bird.back img { scale: -1 1; }
+        .bg-bird > span { animation: bird-bob 2.6s ease-in-out infinite alternate; }
+        @keyframes bird-fly { from { transform: translateX(-14vw); } to { transform: translateX(112vw); } }
+        @keyframes bird-bob { from { translate: 0 -10px; } to { translate: 0 12px; } }
+        @media (prefers-reduced-motion: reduce) { #bg .net, .bg-bird, .bg-bird > span { animation: none; } }
 
         .main-logo { display: block; margin: 0 auto 10px auto; max-width: 100%; width: 400px; height: auto; }
         .container { width: 100%; max-width: 1000px; display: flex; flex-direction: column; gap: 14px; }
@@ -266,6 +281,7 @@
     </style>
 </head>
 <body>
+    <div id="bg" aria-hidden="true"><img class="net" src="ui/bg/net.webp" alt=""></div>
 
     <a href="/" class="back-btn" title="Back to main" aria-label="Back to main" hidden>←</a>
     <script>
@@ -2371,6 +2387,75 @@
             fx.zigM = '';
             fx.bands = fx.bands.map(() => 0);
         }
+
+        // ---------- background: the drawn landscape ----------
+        // Trees along the bottom (each one flickers through the six tree drawings, at its own pace), birds drifting
+        // across the sky (flapping through the six brush drawings). One timer, 10 times a second, paused when the
+        // tab is hidden; trees boil faster when the music is loud.
+        const BG_SIZES = {"tree0": [139, 182], "tree1": [133, 179], "tree2": [94, 161], "tree3": [154, 135], "tree4": [143, 125], "tree5": [110, 119], "bird0": [88, 106], "bird1": [74, 77], "bird2": [71, 99], "bird3": [76, 99], "bird4": [55, 80], "bird5": [101, 53]};
+        const bg = { trees: [], birds: [], timer: 0, last: 0 };
+        function bgFrames(prefix, scale) {
+            return [0, 1, 2, 3, 4, 5].map(i => {
+                const im = document.createElement('img'), [w, h] = BG_SIZES[prefix + i];
+                im.src = `ui/bg/${prefix}${i}.webp`; im.alt = '';
+                im.width = Math.round(w * scale); im.height = Math.round(h * scale);
+                return im;
+            });
+        }
+        function bgBuild() {
+            const layer = $('bg');
+            layer.querySelectorAll('.bg-tree, .bg-bird').forEach(el => el.remove());
+            const W = window.innerWidth, n = Math.max(3, Math.round(W / 175));
+            bg.trees = [];
+            for (let i = 0; i < n; i++) {
+                const el = document.createElement('div');
+                el.className = 'bg-tree';
+                bgFrames('tree', rand(0.8, 1.25)).forEach(im => el.appendChild(im));
+                el.style.left = `${((i + rand(0.15, 0.85)) / n * 100).toFixed(1)}%`;
+                el.style.translate = '-50% 0';
+                el.style.opacity = rand(0.55, 0.95).toFixed(2);
+                layer.appendChild(el);
+                const st = makeStack(el);
+                for (let k = Math.floor(Math.random() * 6); k > 0; k--) st.step();
+                bg.trees.push({ st, fps: rand(2, 4) });
+            }
+            bg.birds = [];
+            const nb = W < 700 ? 2 : 4;
+            for (let i = 0; i < nb; i++) {
+                const el = document.createElement('div'), inner = document.createElement('span');
+                el.className = 'bg-bird' + (Math.random() < 0.4 ? ' back' : '');
+                const dur = rand(45, 110);
+                el.style.setProperty('--dur', `${dur.toFixed(0)}s`);
+                el.style.setProperty('--delay', `${(-Math.random() * dur).toFixed(0)}s`);
+                el.style.top = `${rand(3, 45).toFixed(1)}%`;
+                bgFrames('bird', rand(0.45, 0.9)).forEach(im => inner.appendChild(im));
+                el.appendChild(inner);
+                layer.appendChild(el);
+                bg.birds.push({ st: makeStack(inner), fps: rand(5, 8) });
+            }
+        }
+        function bgTick() {
+            const now = performance.now(), dt = Math.min(0.3, (now - bg.last) / 1000);
+            bg.last = now;
+            const loud = isPlaying ? fx.lv : 0;
+            bg.trees.forEach(t => t.st.run(t.fps * (1 + 2.5 * loud), dt));
+            bg.birds.forEach(b => b.st.run(b.fps * (1 + fx.high), dt));
+        }
+        function bgRun() {
+            clearInterval(bg.timer);
+            bg.timer = 0;
+            if (document.hidden || fx.calm) return;
+            bg.last = performance.now();
+            bg.timer = setInterval(bgTick, 100);
+        }
+        bgBuild();
+        bgRun();
+        document.addEventListener('visibilitychange', bgRun);
+        let bgResize = 0;
+        window.addEventListener('resize', () => {
+            clearTimeout(bgResize);
+            bgResize = setTimeout(() => { if (Math.abs(window.innerWidth / 175 - bg.trees.length) >= 1) bgBuild(); }, 400);
+        });
 
         function downloadBlob(blob, filename) {
             const url = URL.createObjectURL(blob);
