@@ -84,7 +84,9 @@
             font-size: clamp(12px, 2.5vw, 19px); line-height: 1.25; color: var(--pencil); overflow: hidden;
         }
         .tick { display: flex; align-items: center; gap: 14px; }
-        .tick .box { position: relative; }
+        .tick .box { position: relative; flex: none; width: 66px; }
+        .tick { flex-wrap: wrap; justify-content: center; }
+        .tick > img { max-width: calc(100vw - 120px); }
         .tick .mark { position: absolute; inset: -6px 0 0 8px; font-size: 40px; line-height: 1; color: var(--ink); display: none; }
         .tick.on .mark { display: block; }
 
