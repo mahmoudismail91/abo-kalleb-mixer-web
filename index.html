@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🐋 AL HUT Audio Mixer (Pro Web) 🐋</title>
+    <title>Al Hut · Abo Kalleb Mixer</title>
+    <link rel="icon" type="image/png" href="ui/favicon-64.png">
+    <link rel="apple-touch-icon" href="ui/favicon-192.png">
     <link rel="preload" href="ui/alhut-hand.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         /* Hand-drawn interface: every label, button, frame and slider part is a drawing scanned from paper (ui/).
@@ -56,8 +58,19 @@
             border-style: solid; border-color: transparent;
             border-width: 11px 14px 11px 14px;
             border-image: url('ui/box-black.webp') 19 25 18 24 / 11px 14px 11px 14px stretch;
-            background: var(--page);
             padding: 10px 12px;
+            position: relative; isolation: isolate;
+        }
+        /* the panel's paper fades out toward the drawn line, so whatever is behind it is never cut straight */
+        .frame::before {
+            content: ''; position: absolute; inset: -6px; z-index: -1; background: var(--page);
+            --feather: 22px;
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+                                linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+            -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+                        linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+            mask-composite: intersect;
         }
         .frame.gold { border-width: 12px 14px 11px 15px; border-image: url('ui/box-gold.webp') 22 25 19 26 / 12px 14px 11px 15px stretch; }
         h3 { margin: 0; font-weight: normal; font-size: 22px; }
@@ -66,12 +79,34 @@
         .col { display: flex; flex-direction: column; flex: 1; gap: 8px; }
 
         /* the mouse: the drawn orange arrow, and the drawn hand over anything you can press or drag */
-        html, body { cursor: url('ui/cursor-arrow.png') 14 2, default; }
-        button, label, a, select, input[type="range"], canvas.strip, .pad, summary, .ink-btn, .stepper {
-            cursor: url('ui/cursor-hand.png') 14 2, pointer;
+        html, body { cursor: url('ui/cur/arrow.png') 11 1, default; }
+        button, label, a, select, summary, .ink-btn, .stepper { cursor: url('ui/cur/point.png') 22 1, pointer; }
+        input[type="range"], .pad { cursor: url('ui/cur/grab.png') 16 16, grab; }
+        input[type="range"]:active, .pad:active, .pad.active { cursor: url('ui/cur/grabbing.png') 16 16, grabbing; }
+        canvas.strip { cursor: url('ui/cur/precise.png') 16 1, crosshair; }
+        input[type="number"] { cursor: url('ui/cur/point.png') 22 1, text; }
+        button:disabled, input[type="range"]:disabled { cursor: url('ui/cur/arrow.png') 11 1, not-allowed; }
+        body.busy, body.busy * { cursor: url('ui/cur/wait.png') 16 16, progress !important; }
+        /* paint leftovers: a dab of paint behind whatever is switched on */
+        .switch .opt.on, .toggle.btn-on, #btn-sync.btn-on, .hop-box.btn-on, #btn-record.recording {
+            background: url('ui/paint/dab-teal.webp') center / 100% 100% no-repeat;
         }
-        input[type="number"] { cursor: url('ui/cursor-hand.png') 14 2, text; }
-        button:disabled, input[type="range"]:disabled { cursor: url('ui/cursor-arrow.png') 14 2, not-allowed; }
+        .pad.active { background: url('ui/paint/dab-blue.webp') center / 100% 100% no-repeat; }
+        /* hover tips on a swatch of peach paint, in the handwriting */
+        #tip {
+            position: fixed; z-index: 60; pointer-events: none; max-width: 260px; padding: 18px 24px 20px;
+            font-size: 18px; line-height: 1.25; color: var(--ink);
+            background: url('ui/paint/tip-peach.webp') center / 100% 100% no-repeat;
+            opacity: 0; transition: opacity 0.15s;
+        }
+        #tip.show { opacity: 1; }
+        /* scrollbar: a plum paint stroke */
+        html { scrollbar-color: #5c1838 transparent; scrollbar-width: thin; }
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: url('ui/paint/plum-v.webp') center / 100% 100% no-repeat; }
+        /* paint on the page background */
+        #bg .paint { position: absolute; mix-blend-mode: multiply; opacity: 0.5; }
         /* selected text gets a wash of the drawings' gold instead of the system blue */
         ::selection { background: rgba(184, 134, 46, 0.3); color: inherit; }
 
@@ -161,6 +196,9 @@
         .knob-label img { height: 26px; width: auto; display: block; }
         .val { font-size: 21px; display: inline-flex; align-items: flex-end; }
         .val img.tilde { height: 10px; width: auto; margin: 0 2px 7px 0; }
+        .mood-line { display: inline-flex; align-items: center; gap: 4px; }
+        #mood-word { height: 22px; width: auto; }
+        #status-label img.mood-word { height: 24px; width: auto; vertical-align: middle; margin-right: 6px; }
         .brain-eye { height: 26px; width: 46px; opacity: 0.25; transition: opacity 0.8s; }
         .brain-eye.awake { opacity: 1; }
         .brain-eye > img { height: 22px; width: auto; }
@@ -221,7 +259,6 @@
             display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-bottom: 10px;
             border-style: solid; border-color: transparent; border-width: 12px 14px 11px 15px;
             border-image: url('ui/box-gold.webp') 22 25 19 26 / 12px 14px 11px 15px stretch;
-            background: var(--page);
             padding: 8px 10px;
             animation: track-enter 1.2s ease-out;
         }
@@ -262,6 +299,7 @@
             font-size: 34px; text-align: center; padding: 20px;
         }
         #drop-overlay[hidden] { display: none; }
+        #drop-word > img { width: min(520px, 80vw); height: auto; }
 
         /* living drawings: similar drawings are frames stacked on top of each other and flickered like a loop */
         .scene { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 18px; flex-wrap: wrap; min-height: 180px; }
@@ -311,7 +349,16 @@
     </style>
 </head>
 <body>
-    <div id="bg" aria-hidden="true"><img class="net" src="ui/bg/net.webp" alt=""></div>
+    <div id="bg" aria-hidden="true">
+        <img class="paint" src="ui/paint/greyblue.webp" alt="" style="left: 1%; top: 7%; width: 250px;">
+        <img class="paint" src="ui/paint/peach.webp" alt="" style="right: 0; top: 2%; width: 340px;">
+        <img class="paint" src="ui/paint/teal.webp" alt="" style="right: 3%; top: 50%; width: 140px;">
+        <img class="paint" src="ui/paint/plum2.webp" alt="" style="left: 5%; top: 56%; width: 110px;">
+        <img class="paint" src="ui/paint/navy.webp" alt="" style="right: 9%; bottom: 20%; width: 150px;">
+        <img class="paint" src="ui/paint/sage.webp" alt="" style="left: -3%; bottom: 4%; width: 440px;">
+        <img class="net" src="ui/bg/net.webp" alt="">
+    </div>
+    <div id="tip" role="tooltip"></div>
 
     <a href="/" class="back-btn" title="Back to main" aria-label="Back to main" hidden><img src="ui/s6/arrow.webp" alt="" style="height: 30px; rotate: -90deg; display: block;"></a>
     <script>
@@ -319,7 +366,7 @@
         if (/(^|\.)alhutmusic\.com$/.test(location.hostname)) document.querySelector('.back-btn').hidden = false;
     </script>
 
-    <div id="drop-overlay" hidden>drop your sounds or folders here</div>
+    <div id="drop-overlay" hidden><span class="stack" id="drop-word"><img class="on" src="ui/s10/drop0.webp" alt="drop sounds"><img src="ui/s10/drop1.webp" alt=""><img src="ui/s10/drop2.webp" alt=""></span></div>
 
     <div class="container">
         <picture>
@@ -413,8 +460,8 @@
                         <input type="range" id="sl-focus" min="0" max="100" value="50" step="1">
                     </div>
                     <div class="knob" title="The brain's eye: open = listening, closed = settling, wide = a move is coming">
-                        <div class="knob-label"><img src="ui/mood.webp" alt="mood" style="height: 24px;"><span class="stack brain-eye" id="brain-eye"><img class="open on" src="ui/s6/eye-open.webp" alt=""><img class="closed" src="ui/s6/eye-closed.webp" alt=""><img class="wide" src="ui/s6/eye-wide.webp" alt=""></span></div>
-                        <span class="sub" id="drift-next"></span>
+                        <div class="knob-label"><span class="stack" id="mood-label"><img class="on" src="ui/s10/mood0.webp" alt="mood" style="height: 26px; width: auto;"><img src="ui/s10/mood1.webp" alt="" style="height: 26px; width: auto;"></span><span class="stack brain-eye" id="brain-eye"><img class="open on" src="ui/s6/eye-open.webp" alt=""><img class="closed" src="ui/s6/eye-closed.webp" alt=""><img class="wide" src="ui/s6/eye-wide.webp" alt=""></span></div>
+                        <span class="sub mood-line"><img id="mood-word" src="ui/s10/settling.webp" alt="" hidden><span id="drift-next"></span></span>
                     </div>
                     <div class="knob" title="How the brain keeps time. Steady: changes come on a regular beat you can feel coming, moods stay light. Wild: free timing, deep moods, surprises.">
                         <div class="knob-label"><span class="sub">steady</span> <span class="val" id="val-wild">35</span> <span class="sub">wild</span></div>
@@ -1119,6 +1166,7 @@
         }
 
         async function decodeFile(file) {
+            busy(1);
             try {
                 const arrayBuffer = await file.arrayBuffer();
                 return await audioCtx.decodeAudioData(arrayBuffer);
@@ -1127,6 +1175,8 @@
                 forgetFile(file);
                 setStatus(`Skipped ${file.name} (can't decode)`);
                 return null;
+            } finally {
+                busy(-1);
             }
         }
 
@@ -1922,9 +1972,13 @@
             const move = chooseMove();
             brain.lastMove = move;
             fxEyes(move === 'listen' ? 'look' : 'twitch');
-            if (move !== 'listen') paceFaceTwitch();
+            if (move !== 'listen') { paceFaceTwitch(); moodLabelTwitch(); }
             const fade = ambientFadeTime() * mix(1, m.fade, wild()) * rand(0.7, 1.4);
-            const say = txt => setStatus(`${brain.mood} · ${txt}`);
+            const say = txt => {   // the drawn mood word, then what it's doing
+                const el = $('status-label'), img = document.createElement('img');
+                img.className = 'mood-word'; img.src = `ui/s10/${brain.mood}.webp`; img.alt = brain.mood;
+                el.textContent = ''; el.append(img, txt);
+            };
             const reply = () => { if (!brain.burst && Math.random() < 0.2 * wild()) brain.burst = 1; };
 
             if (move === 'invite') {
@@ -2059,9 +2113,10 @@
             const tick = () => {
                 if (!isPlaying) return;
                 activeTracks.forEach(drawStrip);
-                const txt = nextDriftAt ? `${brain.mood} · next ~${Math.max(0, Math.ceil((nextDriftAt - performance.now()) / 1000))}s` : '';
+                const txt = nextDriftAt ? `· next ~${Math.max(0, Math.ceil((nextDriftAt - performance.now()) / 1000))}s` : '';
                 if (txt !== lastDriftText) { inkNum($('drift-next'), txt); lastDriftText = txt; }
                 updateBrainEye(performance.now());
+                showMoodWord();
                 progressRaf = requestAnimationFrame(tick);
             };
             tick();
@@ -2485,6 +2540,53 @@
             showFocus();
         });
         inkNum($('val-wild'), $('sl-wild').value);
+
+        // the drawn mood name under "mood", and the pink "mood" flicking between its two drawings on a move
+        let moodShown = '';
+        function showMoodWord() {
+            const img = $('mood-word'), m = brainOn() ? brain.mood : '';
+            if (m === moodShown) return;
+            moodShown = m; img.hidden = !m;
+            if (m) { img.src = `ui/s10/${m}.webp`; img.alt = m; }
+        }
+        const moodLabels = [...$('mood-label').children];
+        function moodLabelTwitch() {
+            moodLabels.forEach(im => im.classList.toggle('on'));
+        }
+
+        // "drop sounds": three drawings flickering while files are dragged over the page
+        let dropFlick = 0;
+        new MutationObserver(() => {
+            clearInterval(dropFlick);
+            if ($('drop-overlay').hidden) return;
+            const f = [...$('drop-word').children]; let i = 0;
+            dropFlick = setInterval(() => { f[i].classList.remove('on'); i = (i + 1) % f.length; f[i].classList.add('on'); }, 170);
+        }).observe($('drop-overlay'), { attributes: true, attributeFilter: ['hidden'] });
+
+        // the waiting mouse (the blue lips) while sounds are being read
+        let busyCount = 0;
+        const busy = d => { busyCount = Math.max(0, busyCount + d); document.body.classList.toggle('busy', busyCount > 0); };
+
+        // hover tips on painted paper instead of the browser's own tooltip boxes
+        const tip = $('tip');
+        let tipEl = null;
+        document.addEventListener('pointerover', (e) => {
+            if (e.pointerType === 'touch') return;
+            const el = e.target.closest('[title], [data-tip]');
+            if (!el || el === tipEl) return;
+            if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
+            tipEl = el;
+            tip.textContent = el.dataset.tip;
+            tip.classList.add('show');
+        });
+        document.addEventListener('pointermove', (e) => {
+            if (!tipEl) return;
+            if (!tipEl.contains(e.target)) { tipEl = null; tip.classList.remove('show'); return; }
+            const w = tip.offsetWidth, h = tip.offsetHeight;
+            tip.style.left = `${Math.min(window.innerWidth - w - 8, e.clientX + 18)}px`;
+            tip.style.top = `${e.clientY + 22 + h > window.innerHeight ? e.clientY - h - 12 : e.clientY + 22}px`;
+        });
+        document.addEventListener('pointerdown', () => { tipEl = null; tip.classList.remove('show'); });
 
         // ---------- background: the drawn landscape ----------
         // Trees along the bottom (each one flickers through the six tree drawings, at its own pace), birds drifting
