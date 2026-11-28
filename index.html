@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🐋 AL HUT Audio Mixer (Pro Web) 🐋</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+    <link rel="preload" href="ui/alhut-hand.woff2" as="font" type="font/woff2" crossorigin>
     <style>
         /* Hand-drawn interface: every label, button, frame and slider part is a drawing scanned from paper (ui/).
            Text that has no drawing yet uses a handwritten font. */
+        /* Al Hut Hand: a font traced from the handwritten alphabet sheet (letters, digits, punctuation) */
+        @font-face { font-family: 'Al Hut Hand'; src: url('ui/alhut-hand.woff2') format('woff2'); font-display: swap; }
         :root {
             --ink: #24211e;
             --pencil: #6b6762;
@@ -20,8 +20,8 @@
         }
 
         body {
-            font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
-            font-size: 18px; color: var(--ink);
+            font-family: 'Al Hut Hand', cursive;
+            font-size: 20px; color: var(--ink);
             /* the scanned paper, a shade darker than the panels so they stand off it */
             background: linear-gradient(rgba(120, 96, 60, 0.08), rgba(120, 96, 60, 0.08)), url('ui/paper.webp');
             margin: 0; padding: 20px;
@@ -118,7 +118,11 @@
         input.bpm:placeholder-shown {
             background: url('ui/auto.webp') left 2px center / auto 68% no-repeat, url('ui/line.webp') left bottom / 100% 4px no-repeat;
         }
-        .bpm-box > img { height: 22px; width: auto; display: block; }
+        .bpm-box > img { height: 24px; width: auto; display: block; }
+        input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+        input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        .stepper { padding: 0; }
+        .stepper > img { height: 30px; }
 
         /* numbers are written with the drawn digits (each keeps its own drawn size), dot, colon and % */
         .ink-num { display: inline-flex; align-items: flex-end; height: 1.15em; vertical-align: -0.2em; white-space: pre; }
@@ -145,10 +149,18 @@
         .knob { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 130px; }
         .knob-label { display: flex; align-items: center; gap: 6px; height: 34px; white-space: nowrap; }
         .knob-label img { height: 26px; width: auto; display: block; }
-        .val { font-size: 21px; }
+        .val { font-size: 21px; display: inline-flex; align-items: flex-end; }
+        .val img.tilde { height: 10px; width: auto; margin: 0 2px 7px 0; }
+        .brain-eye { height: 26px; width: 46px; opacity: 0.25; transition: opacity 0.8s; }
+        .brain-eye.awake { opacity: 1; }
+        .brain-eye > img { height: 22px; width: auto; }
+        .pace-face { height: 40px; width: 46px; }
+        .pace-face > img { height: auto; max-height: 40px; width: auto; }
         .sub { font-size: 15px; color: var(--pencil); min-height: 1.2em; }
 
-        #status-label { font-size: 18px; text-align: right; flex: 1; min-width: 180px; }
+        #status-label img.rec-status { height: 40px; width: auto; vertical-align: middle; }
+        #status-label img.rec-status:first-child { height: 14px; }
+        #status-label { font-size: 20px; text-align: right; flex: 1; min-width: 180px; }
         .hint { font-size: 15px; color: var(--pencil); margin-top: 8px; text-align: center; }
         .mode-bar { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; }
         .bpm-box { display: flex; align-items: center; gap: 6px; font-size: 17px; }
@@ -180,11 +192,19 @@
         #btn-sync img { opacity: 1; }
         #btn-sync .sync-word { height: 36px; }
         #btn-sync .colon { height: 22px; }
-        #btn-mode .opt img { height: 30px; }
+        #btn-mode .opt { display: inline-flex; align-items: center; gap: 4px; }
+        #btn-mode .opt img { height: 28px; }
+        #btn-mode .opt img.mode-face { height: 38px; }
+        #btn-mode .opt img.w-off { height: 32px; }
+        #btn-mode .std .w-off, #btn-mode .std.on .w-on { display: block; }
+        #btn-mode .std .w-on, #btn-mode .std.on .w-off { display: none; }
+        #btn-mode .std:not(.on) { opacity: 0.8; }
         #btn-loops .opt img { height: 24px; }
         .hop-box { display: flex; align-items: center; gap: 4px; }
         .hop-box img { height: 30px; width: auto; transition: opacity 0.2s; }
-        .hop-box:not(.btn-on) img { opacity: 0.35; }
+        .hop-box:not(.btn-on) > img { opacity: 0.35; }
+        #hop-val img.off { height: 22px; }
+        #hop-val { min-width: 2.6em; text-align: left; }
 
         /* tracks: each layer sits in the gold drawn box */
         .track {
@@ -283,7 +303,7 @@
 <body>
     <div id="bg" aria-hidden="true"><img class="net" src="ui/bg/net.webp" alt=""></div>
 
-    <a href="/" class="back-btn" title="Back to main" aria-label="Back to main" hidden>←</a>
+    <a href="/" class="back-btn" title="Back to main" aria-label="Back to main" hidden><img src="ui/s6/arrow.webp" alt="" style="height: 30px; rotate: -90deg; display: block;"></a>
     <script>
         // Only on the home site; on itch.io, GitHub or a local copy there is no "main" to go back to.
         if (/(^|\.)alhutmusic\.com$/.test(location.hostname)) document.querySelector('.back-btn').hidden = false;
@@ -354,24 +374,19 @@
             <div class="row" style="margin-bottom: 6px;">
                 <div class="mode-bar">
                     <button id="btn-mode" class="switch" onclick="toggleMode()" title="STANDARD holds the mix · AMBIENT hands it to the brain">
-                        <span class="opt std on">standard</span> / <span class="opt amb"><img src="ui/ambient.webp" alt="ambient"></span>
+                        <span class="opt std on"><img class="mode-face" src="ui/s6/mode-std.webp" alt=""><img class="w-on" src="ui/s6/standard.webp" alt="standard"><img class="w-off" src="ui/s6/standard-off.webp" alt="standard (off)"></span>
+                        <span class="opt amb"><img src="ui/ambient.webp" alt="ambient"><img class="mode-face" src="ui/s6/mode-amb.webp" alt=""></span>
                     </button>
                     <button id="btn-loops" class="switch" onclick="toggleLoopMode()" title="Loop whole files, or short random slices of them">
                         <span class="opt full on">full</span> / <span class="opt sl"><img src="ui/squares.webp" alt="slices"></span>
                     </button>
-                    <label class="hop-box" id="hop-box" title="Slices jump to a new random spot of their file">
-                        <img src="ui/hops.webp" alt="Hop">
-                        <select id="sel-hop">
-                            <option value="0">off</option>
-                            <option value="1">every loop</option>
-                            <option value="2">every 2 loops</option>
-                            <option value="4">every 4 loops</option>
-                        </select>
-                    </label>
+                    <button class="hop-box" id="hop-box" title="Hop: slices jump to a new random spot of their file. Click to change: off, every loop, every 2, every 4">
+                        <img src="ui/hops.webp" alt="Hop"><span id="hop-val"><img class="off" src="ui/s6/off.webp" alt="off"></span>
+                    </button>
                     <button id="btn-sync" onclick="toggleSync()" title="Lock layers that have a BPM to one tempo grid" aria-label="Sync">
                         <img class="sync-word" src="ui/sync.webp" alt=""><img class="colon" src="ui/colon.webp" alt=""><img class="ball" src="ui/ball.webp" alt="">
                     </button>
-                    <label class="bpm-box"><img src="ui/bpm.webp" alt="bpm"> <input type="number" class="bpm" id="in-bpm" min="40" max="240" step="0.1" placeholder=" "></label>
+                    <label class="bpm-box"><img src="ui/s6/bpm.webp" alt="bpm"> <input type="number" class="bpm" id="in-bpm" min="40" max="240" step="0.1" placeholder=" "><button class="stepper" type="button" tabindex="-1" aria-hidden="true"><img src="ui/s6/stepper.webp" alt=""></button></label>
                 </div>
                 <div id="status-label">ready to load files...</div>
             </div>
@@ -380,16 +395,20 @@
                 <div class="group">
                     <div class="group-title"><img src="ui/ambient.webp" alt="Ambient" style="height: 30px;"></div>
                     <div class="knob" title="AMBIENT: how often the brain makes a move, on average. Its mood stretches and squeezes this.">
-                        <div class="knob-label"><img src="ui/pace.webp" alt="Pace" style="height: 30px;"><span class="val">~<span id="val-density">20</span>s</span></div>
+                        <div class="knob-label"><img src="ui/s6/pace.webp" alt="Pace" style="height: 26px;"><span class="stack pace-face" id="pace-face"><img src="ui/s6/face0.webp" alt="" width="34" height="40"><img src="ui/s6/face1.webp" alt="" width="40" height="40"><img src="ui/s6/face2.webp" alt="" width="32" height="40"><img src="ui/s6/face3.webp" alt="" width="45" height="40"><img src="ui/s6/face4.webp" alt="" width="36" height="40"><img src="ui/s6/face5.webp" alt="" width="57" height="26"></span><span class="val"><img class="tilde" src="ui/s6/tilde.webp" alt="~"><span id="val-density">20</span>s</span></div>
                         <input type="range" id="sl-density" min="10" max="60" value="20" step="1" disabled>
                     </div>
                     <div class="knob" title="How the next sounds are picked. Low: jump across the whole library. High: stay close (same folder, same session as what's playing). It also wanders a little by itself.">
                         <div class="knob-label"><img src="ui/focus.webp" alt="focus" style="height: 30px;"> <span class="val" id="val-focus">50</span> <span class="sub" id="val-focus-now"></span></div>
                         <input type="range" id="sl-focus" min="0" max="100" value="50" step="1">
                     </div>
-                    <div class="knob">
-                        <div class="knob-label"><img src="ui/mood.webp" alt="mood" style="height: 24px;"></div>
+                    <div class="knob" title="The brain's eye: open = listening, closed = settling, wide = a move is coming">
+                        <div class="knob-label"><img src="ui/mood.webp" alt="mood" style="height: 24px;"><span class="stack brain-eye" id="brain-eye"><img class="open on" src="ui/s6/eye-open.webp" alt=""><img class="closed" src="ui/s6/eye-closed.webp" alt=""><img class="wide" src="ui/s6/eye-wide.webp" alt=""></span></div>
                         <span class="sub" id="drift-next"></span>
+                    </div>
+                    <div class="knob" title="How the brain keeps time. Steady: changes come on a regular beat you can feel coming, moods stay light. Wild: free timing, deep moods, surprises.">
+                        <div class="knob-label"><span class="sub">steady</span> <span class="val" id="val-wild">35</span> <span class="sub">wild</span></div>
+                        <input type="range" id="sl-wild" min="0" max="100" value="35" step="1">
                     </div>
                 </div>
                 <div class="group master">
@@ -428,6 +447,7 @@
             <p>Load a folder of your sounds (or drop files anywhere). Press <b>Play</b>: a few random files start looping together, each from a random point. The <b>dice</b> rolls a new combination. Everything stays on your computer; nothing is uploaded.</p>
             <ul>
                 <li><b>standard</b> holds the combination until you change it. <b>AMBIENT</b> hands the mix to a small brain. It moves through moods (<i>settling, flowing, gathering, thinning, turning</i>), each with its own pace, fade lengths and number of layers. It listens to the mix and gets to know your sounds, so it lets go when things get thick, invites what's missing, brings one layer forward or hushes the rest, and sometimes just listens. <b>Pace</b> sets roughly how often it moves; the mood stretches and squeezes that. Layers you touch stay longer; a sound you kill right after it arrives makes its folder step back.</li>
+                <li><b>steady / wild</b> sets how the brain keeps time. Steady: a change on a regular beat you can feel coming, light moods, plain swaps. Wild: free timing, deep moods, surprises. The orange eye next to <b>mood</b> goes wide a few seconds before each move; the face next to <b>Pace</b> twitches when it happens.</li>
                 <li><b>focus</b> shapes how the next sounds are picked: low jumps across your whole library, high stays close (same folder, same session as what's playing). It wanders a little by itself, and in AMBIENT the brain's mood leans it in or out.</li>
                 <li>On each layer: the <b>pin</b> holds it (the brain, hop and the dice leave it alone), the <b>S arrow</b> swaps it, the <b>square</b> cuts a new loop slice from it, <b>⇆</b> reverses it, <b>X</b> fades it out.</li>
                 <li>The <b>waveform strip</b> on each layer shows the whole file: highlighted is the looping slice, the magenta line is the playhead. Click or drag on it to move the slice.</li>
@@ -950,13 +970,14 @@
 
         function setHop(n) {
             hopEvery = n;
-            $('sel-hop').value = String(n);
+            const v = $('hop-val');
+            v.innerHTML = n ? (n === 1 ? 'every loop' : `every ${n}`) : '<img class="off" src="ui/s6/off.webp" alt="off">';
             $('hop-box').classList.toggle('btn-on', n > 0);
             activeTracks.forEach(t => { t.loopsUntilHop = 0; });
         }
-        $('sel-hop').addEventListener('change', (e) => {
-            setHop(parseInt(e.target.value, 10));
-            if (hopEvery && !activeTracks.some(t => t.slice)) setStatus("Hop moves slices: turn Loops: SLICES on, or ✂ a layer");
+        $('hop-box').addEventListener('click', () => {
+            setHop({ 0: 1, 1: 2, 2: 4, 4: 0 }[hopEvery]);
+            if (hopEvery && !activeTracks.some(t => t.slice)) setStatus("hop moves slices: switch to slices, or cut a layer with its square");
         });
 
         // ---------- files ----------
@@ -1030,7 +1051,7 @@
         };
         function focusNow() {
             const el = $('sl-focus');
-            const moodLean = brainOn() ? mood().focus : 0;   // the ambient brain's mood leans focus in or out
+            const moodLean = brainOn() ? mood().focus * wild() : 0;   // the ambient brain's mood leans focus in or out
             return clamp((el ? parseFloat(el.value) / 100 : 0.5) + focusWalk + moodLean, 0, 1);
         }
         function stepFocus() {
@@ -1576,6 +1597,7 @@
             activeTracks.forEach(t => t.fadeOut(0.25));
             activeTracks = [];
             syncTrackRows();
+            updateBrainEye(performance.now());
             fxStart();   // lets the drawings settle into their resting state
 
             // let the fade-out land in the recording before closing it
@@ -1692,6 +1714,11 @@
         const octavesApart = (a, b) => Math.abs(Math.log2((a || 1) / (b || 1)));
         const paceSec = () => parseFloat($('sl-density').value);
         const brainOn = () => isAmbientMode && isPlaying;
+        // Steady (0) .. wild (1). Steady: a regular beat of changes you can feel coming, light moods, plain moves
+        // (like the old drift). Wild: free lognormal timing, clusters, deep moods, gestures and surprises.
+        const wild = () => parseFloat($('sl-wild').value) / 100;
+        const mix = (a, b, w) => a + (b - a) * w;
+        const OLD_MOVES = { invite: 1, leave: 1, wander: 0.8, swap: 2.4, listen: 0, lift: 0, hush: 0 };
         const shortName = t => { const n = baseName(t.file); return n.length > 26 ? n.slice(0, 25) + '…' : n; };
         const mood = () => MOODS[brain.mood];
 
@@ -1759,10 +1786,10 @@
         function enterMood(name) {
             const m = MOODS[name];
             brain.mood = name;
-            brain.moodUntil = performance.now() + rand(m.dur[0], m.dur[1]) * (paceSec() / 20) * 1000;
+            brain.moodUntil = performance.now() + rand(m.dur[0], m.dur[1]) * (paceSec() / 20) * (1 + 2 * (1 - wild())) * 1000;
             brain.want = clamp(Math.round(rand(m.layers[0] - 0.49, m.layers[1] + 0.49)), 1, Math.min(MAX_LAYERS, allFiles.length || 1));
-            brain.tone = m.tone + rand(-0.2, 0.2);
-            brain.burst = name === 'turning' ? 1 + Math.floor(Math.random() * 2) : 0;
+            brain.tone = (m.tone + rand(-0.2, 0.2)) * wild();          // steady keeps the colour light
+            brain.burst = name === 'turning' && Math.random() < wild() ? 1 + Math.floor(Math.random() * 2) : 0;
             activeTracks.forEach(t => t.applyParams(10));   // the filter tide turns slowly
             showFocus();
         }
@@ -1770,12 +1797,17 @@
         // How long until the next thought: skewed (mostly near the pace, sometimes much longer), shaped by mood.
         function nextWait() {
             if (brain.burst > 0) { brain.burst--; return rand(2.5, 7); }
-            return clamp(paceSec() * mood().pace * Math.exp(gauss() * 0.55), 2.5, paceSec() * 6);
+            const w = wild();
+            const steady = paceSec() * rand(0.92, 1.08);                                          // a beat you can feel
+            const free = clamp(paceSec() * mood().pace * Math.exp(gauss() * 0.55), 2.5, paceSec() * 6);
+            return mix(steady, free, w);
         }
 
         function chooseMove() {
             const n = activeTracks.length, free = activeTracks.filter(t => !t.held && !t.dead), ear = brain.ear;
-            const w = Object.assign({ listen: 0, wander: 0, lift: 0, hush: 0, swap: 0, invite: 0, leave: 0 }, mood().moves);
+            const mm = Object.assign({ listen: 0, wander: 0, lift: 0, hush: 0, swap: 0, invite: 0, leave: 0 }, mood().moves), wl = wild();
+            const w = {};
+            for (const k in mm) w[k] = mix(OLD_MOVES[k], mm[k], wl);      // steady = the plain old moves
             if (!n) return 'invite';
             const gap = brain.want - n;
             w.invite = gap > 0 ? (w.invite + 1) * (1 + 1.5 * gap) : w.invite * 0.15;
@@ -1788,7 +1820,8 @@
             if (n < 2 || brain.gesture) w.lift = 0;
             if (n < 3 || brain.gesture) w.hush = 0;
             if (brain.lastMove === 'lift' || brain.lastMove === 'hush') { w.lift *= 0.3; w.hush *= 0.3; }
-            w.listen = Math.max(0.2, w.listen);
+            w.listen = Math.max(0.2 * wl, w.listen);
+            if (!sliceMode && wl < 0.3) w.wander *= 0.5;
             const keys = Object.keys(w);
             return wpick(keys, k => w[k]);
         }
@@ -1850,7 +1883,7 @@
             } else {
                 const keep = shuffle([...live]).slice(0, Math.random() < 0.6 ? 1 : 2);
                 live.forEach(t => { t.lift = keep.includes(t) ? 1.15 : 0.3; t.applyParams(5); });
-                text = `everything hushes around ${keep.map(shortName).join(' & ')}`;
+                text = `everything hushes around ${keep.map(shortName).join(' and ')}`;
             }
             brain.gesture = true;
             clearTimeout(brain.gestureTimer);
@@ -1879,9 +1912,10 @@
             const move = chooseMove();
             brain.lastMove = move;
             fxEyes(move === 'listen' ? 'look' : 'twitch');
-            const fade = ambientFadeTime() * m.fade * rand(0.7, 1.4);
+            if (move !== 'listen') paceFaceTwitch();
+            const fade = ambientFadeTime() * mix(1, m.fade, wild()) * rand(0.7, 1.4);
             const say = txt => setStatus(`${brain.mood} · ${txt}`);
-            const reply = () => { if (!brain.burst && Math.random() < 0.2) brain.burst = 1; };
+            const reply = () => { if (!brain.burst && Math.random() < 0.2 * wild()) brain.burst = 1; };
 
             if (move === 'invite') {
                 const t = await addLayer(fade, true, brainChoose);
@@ -2020,6 +2054,7 @@
                 activeTracks.forEach(drawStrip);
                 const txt = nextDriftAt ? `${brain.mood} · next ~${Math.max(0, Math.ceil((nextDriftAt - performance.now()) / 1000))}s` : '';
                 if (txt !== lastDriftText) { inkNum($('drift-next'), txt); lastDriftText = txt; }
+                updateBrainEye(performance.now());
                 progressRaf = requestAnimationFrame(tick);
             };
             tick();
@@ -2053,7 +2088,7 @@
                     <div class="knob-label"><img src="ui/pan.webp" alt="pan" style="height: 24px;"> <span class="val" data-val="pan"></span></div>
                     <input type="range" data-ctl="pan" min="-1" max="1" step="0.01">
                 </div>
-                <label class="bpm-box"><img src="ui/bpm.webp" alt="bpm"> <input type="number" class="bpm" data-ctl="bpm" min="40" max="300" step="0.1" placeholder=" "></label>
+                <label class="bpm-box"><img src="ui/s6/bpm.webp" alt="bpm"> <input type="number" class="bpm" data-ctl="bpm" min="40" max="300" step="0.1" placeholder=" "><button class="stepper" type="button" tabindex="-1" aria-hidden="true"><img src="ui/s6/stepper.webp" alt=""></button></label>
 
                 <canvas class="strip" title="Click or drag to move the loop slice here"></canvas>
             `;
@@ -2388,6 +2423,62 @@
             fx.bands = fx.bands.map(() => 0);
         }
 
+        // ---------- pace faces, the brain's eye, bpm steppers ----------
+        // Pace shows one of the drawn faces (calm, slow pace = later faces); it twitches to another face on every move.
+        const paceFaces = [...$('pace-face').children];
+        let paceFaceIdx = -1, paceTwitchTimer = 0;
+        function showPaceFace(i) {
+            paceFaces.forEach((f, k) => f.classList.toggle('on', k === i));
+        }
+        function paceFaceFromValue() {
+            paceFaceIdx = Math.round((parseFloat($('sl-density').value) - 10) / 50 * (paceFaces.length - 1));
+            showPaceFace(paceFaceIdx);
+        }
+        function paceFaceTwitch() {
+            let k = Math.floor(Math.random() * (paceFaces.length - 1));
+            if (k >= paceFaceIdx) k++;
+            showPaceFace(k);
+            clearTimeout(paceTwitchTimer);
+            paceTwitchTimer = setTimeout(() => showPaceFace(paceFaceIdx), 420);
+        }
+        $('sl-density').addEventListener('input', paceFaceFromValue);
+        paceFaceFromValue();
+
+        // The eye: closed while settling (it opens now and then), open while listening,
+        // wide for the last few seconds before a move, so you can feel the change coming.
+        const eyeImgs = { open: document.querySelector('#brain-eye .open'), closed: document.querySelector('#brain-eye .closed'), wide: document.querySelector('#brain-eye .wide') };
+        let eyeState = 'open', eyePeek = 0;
+        function updateBrainEye(now) {
+            const on = brainOn();
+            $('brain-eye').classList.toggle('awake', on);
+            let st = 'open';
+            if (on && nextDriftAt && nextDriftAt - now < 3500) st = 'wide';
+            else if (on && brain.mood === 'settling' && now > eyePeek) st = 'closed';
+            if (on && st === 'closed' && Math.random() < 0.004) eyePeek = now + 1500;   // a glance now and then
+            if (st !== eyeState) { eyeImgs[eyeState].classList.remove('on'); eyeImgs[st].classList.add('on'); eyeState = st; }
+        }
+
+        // bpm boxes: the drawn stepper, top half = up, bottom half = down
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('.stepper');
+            if (!b) return;
+            e.preventDefault();
+            const input = b.parentElement.querySelector('input'), r = b.getBoundingClientRect();
+            const up = e.clientY < r.top + r.height / 2;
+            const cur = parseFloat(input.value) || (input.id === 'in-bpm' ? masterBpm() : 120);
+            input.value = clamp(Math.round(cur) + (up ? 1 : -1), parseFloat(input.min), parseFloat(input.max));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        // steady / wild: remembered in this browser
+        try { const sw = localStorage.getItem('alhut.wild'); if (sw !== null) $('sl-wild').value = sw; } catch (e) {}
+        $('sl-wild').addEventListener('input', (e) => {
+            inkNum($('val-wild'), e.target.value);
+            try { localStorage.setItem('alhut.wild', e.target.value); } catch (err) {}
+            showFocus();
+        });
+        inkNum($('val-wild'), $('sl-wild').value);
+
         // ---------- background: the drawn landscape ----------
         // Trees along the bottom (each one flickers through the six tree drawings, at its own pace), birds drifting
         // across the sky (flapping through the six brush drawings). One timer, 10 times a second, paused when the
@@ -2494,7 +2585,7 @@
                 updateRecLabel();
                 recTimer = setInterval(updateRecLabel, 500);
                 btn.classList.add('recording');
-                setStatus("🔴 Recording Live Mix to WAV...");
+                $('status-label').innerHTML = '<img class="rec-status" src="ui/s6/rec-dot.webp" alt=""> <img class="rec-status" src="ui/s6/rec-text.webp" alt="Recording live mix to wav">';
             } else {
                 const sess = recSession;
                 recSession = null;
