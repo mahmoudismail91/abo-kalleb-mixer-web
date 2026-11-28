@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Al Hut</title>
+    <link rel="icon" type="image/png" href="ui/favicon-64.png">
+    <link rel="apple-touch-icon" href="ui/favicon-192.png">
+    <link rel="preload" href="ui/alhut-hand.woff2" as="font" type="font/woff2" crossorigin>
+    <style>
+        /* alhutmusic.com, drawn version (prototype). Everything is cut from Al Hut's scanned sheets:
+           the same paper, font, frames, mouse and background as the Abo Kalleb mixer. */
+        @font-face { font-family: 'Al Hut Hand'; src: url('ui/alhut-hand.woff2') format('woff2'); font-display: swap; }
+        :root {
+            --ink: #24211e; --pencil: #6b6762;
+            --page: linear-gradient(rgba(120, 96, 60, 0.08), rgba(120, 96, 60, 0.08)), url('ui/paper.webp');
+        }
+        html { scrollbar-color: #5c1838 transparent; scrollbar-width: thin; }
+        ::-webkit-scrollbar { width: 12px; } ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: url('ui/paint/plum-v.webp') center / 100% 100% no-repeat; }
+        ::selection { background: rgba(184, 134, 46, 0.3); color: inherit; }
+        html, body { cursor: url('ui/cur/arrow.png') 11 1, default; }
+        a, button, label { cursor: url('ui/cur/point.png') 22 1, pointer; }
+        body {
+            margin: 0; padding: 24px 16px 210px; min-height: 100vh; box-sizing: border-box;
+            font-family: 'Al Hut Hand', cursive; font-size: 20px; color: var(--ink); background: var(--page);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        img { display: block; height: auto; max-width: 100%; }
+        a { color: inherit; text-decoration: none; }
+        a, button { transition: transform 0.12s ease; outline: none; }
+        a:hover, button:hover, a:focus-visible, button:focus-visible { transform: rotate(-2deg) scale(1.05); }
+        a:active, button:active { transform: scale(0.95); }
+        button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+
+        /* background: faint paint at the corners, trees along the bottom, birds crossing */
+        #bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+        #bg .paint { position: absolute; mix-blend-mode: multiply; opacity: 0.2; filter: saturate(0.55); }
+        .stack { display: grid; place-items: center; }
+        .stack > img { grid-area: 1 / 1; visibility: hidden; }
+        .stack > img.on { visibility: visible; }
+        .bg-tree { position: absolute; bottom: -4px; place-items: end center; }
+        .bg-bird { position: absolute; left: 0; opacity: 0.7; animation: bird-fly var(--dur) linear infinite; animation-delay: var(--delay); }
+        .bg-bird.back { animation-direction: reverse; }
+        .bg-bird.back img { scale: -1 1; }
+        .bg-bird > span { animation: bird-bob 2.6s ease-in-out infinite alternate; }
+        @keyframes bird-fly { from { transform: translateX(-14vw); } to { transform: translateX(112vw); } }
+        @keyframes bird-bob { from { translate: 0 -10px; } to { translate: 0 12px; } }
+
+        /* the drawn navigation: each section is its drawing (two drawings flicker) and its word */
+        nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px 34px; margin-bottom: 26px; }
+        nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0.55; }
+        nav a.here, nav a:hover { opacity: 1; }
+        nav .icon { height: 78px; }
+        nav .icon > img { max-height: 78px; width: auto; }
+
+        main { width: 100%; max-width: 860px; }
+        section { display: none; flex-direction: column; align-items: center; gap: 22px; }
+        section.here { display: flex; animation: fade-in 0.6s ease-out; }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+        /* a drawn frame around a block: just the line; the paper fades out toward it */
+        .frame {
+            border-style: solid; border-color: transparent; border-width: 11px 14px 11px 14px;
+            border-image: url('ui/box-black.webp') 19 25 18 24 / 11px 14px 11px 14px stretch;
+            padding: 14px 18px; position: relative; isolation: isolate; box-sizing: border-box; width: 100%;
+        }
+        .frame::before {
+            content: ''; position: absolute; inset: -6px; z-index: -1; background: var(--page); --feather: 22px;
+            -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+                                linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+            -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(to right, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent),
+                        linear-gradient(to bottom, transparent, #000 var(--feather), #000 calc(100% - var(--feather)), transparent);
+            mask-composite: intersect;
+        }
+        .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; }
+
+        /* mixer page */
+        .update { position: relative; width: min(748px, 100%); }
+        .update > img { width: 100%; }
+        .update .text {
+            position: absolute; inset: 18% 6% 14% 5%; display: flex; align-items: center;
+            font-size: clamp(12px, 2.5vw, 19px); line-height: 1.25; color: var(--pencil); overflow: hidden;
+        }
+        .tick { display: flex; align-items: center; gap: 14px; }
+        .tick .box { position: relative; }
+        .tick .mark { position: absolute; inset: -6px 0 0 8px; font-size: 40px; line-height: 1; color: var(--ink); display: none; }
+        .tick.on .mark { display: block; }
+
+        .waiting { color: var(--pencil); font-size: 19px; text-align: center; max-width: 520px; }
+        #tip {
+            position: fixed; z-index: 60; left: 50%; bottom: 12px; translate: -50% 0; pointer-events: none;
+            max-width: min(640px, 92vw); text-align: center; font-size: 18px; color: var(--pencil);
+            text-shadow: 0 0 6px #f6f2e8, 0 0 12px #f6f2e8; opacity: 0; transition: opacity 0.25s;
+        }
+        #tip.show { opacity: 1; }
+        @media (prefers-reduced-motion: reduce) { .bg-bird, .bg-bird > span { animation: none; } section.here { animation: none; } }
+        @media (max-width: 600px) { nav { gap: 8px 18px; } nav .icon { height: 56px; } nav .icon > img { max-height: 56px; } }
+    </style>
+</head>
+<body>
+    <div id="bg" aria-hidden="true">
+        <img class="paint" src="ui/paint/greyblue.webp" alt="" style="left: -60px; top: 4%; width: 230px;">
+        <img class="paint" src="ui/paint/peach.webp" alt="" style="right: -90px; top: 0; width: 300px;">
+        <img class="paint" src="ui/paint/sage.webp" alt="" style="left: -140px; bottom: -40px; width: 400px;">
+    </div>
+    <div id="tip" role="tooltip"></div>
+
+    <nav aria-label="Sections">
+        <a href="#home" data-page="home"><span class="stack icon flick"><img class="on" src="ui/nav/home-a.webp" alt=""><img src="ui/nav/home-b.webp" alt=""></span><img src="ui/nav/home.webp" alt="Home" width="86"></a>
+        <a href="#spaces" data-page="spaces"><span class="stack icon flick"><img class="on" src="ui/nav/spaces-a.webp" alt=""><img src="ui/nav/spaces-b.webp" alt=""></span><img src="ui/nav/spaces.webp" alt="Spaces" width="100"></a>
+        <a href="#music" data-page="music"><span class="stack icon"><img class="on" src="ui/nav/music-a.webp" alt=""></span><img src="ui/nav/music.webp" alt="Music" width="140"></a>
+        <a href="#video" data-page="video"><span class="stack icon flick"><img class="on" src="ui/nav/video-a.webp" alt=""><img src="ui/nav/video-b.webp" alt=""></span><img src="ui/nav/video.webp" alt="Video" width="100"></a>
+        <a href="#about" data-page="about"><span class="stack icon flick"><img class="on" src="ui/nav/about-a.webp" alt=""><img src="ui/nav/about-b.webp" alt=""></span><img src="ui/nav/about.webp" alt="About" width="84"></a>
+    </nav>
+
+    <main>
+        <section id="home">
+            <div class="frame row">
+                <a href="#mixer" title="Abo Kalleb audio mixer"><img src="ui/mixer/launch.webp" alt="Abo Kalleb mixer" width="300"></a>
+                <a href="#noisexp" title="NoiseXP, experimental sound event series"><img src="ui/noisexp/title.webp" alt="NoiseXP" width="180"></a>
+            </div>
+            <p class="waiting">the home page content comes from your current site; send the public_html folder and it moves in here.</p>
+        </section>
+
+        <section id="mixer">
+            <img src="ui/mixer/intro.webp" alt="Abo Kalleb audio mixer: load a folder of tracks, randomise, generate different combinations based on your material." width="582">
+            <div class="row">
+                <a href="../index.html" title="Open the mixer"><img src="ui/mixer/launch.webp" alt="Launch mixer" width="354"></a>
+                <a href="https://github.com/mahmoudismail91/abo-kalleb-mixer-web" target="_blank" rel="noopener" title="Source code on GitHub"><img src="ui/mixer/source.webp" alt="Source on GitHub" width="243"></a>
+                <a href="#tools" title="Tools"><img src="ui/mixer/tools.webp" alt="Tools" width="92"></a>
+            </div>
+            <img src="ui/mixer/update-title.webp" alt="Mixer update:" width="378">
+            <div class="update">
+                <img src="ui/mixer/update-box.webp" alt="">
+                <div class="text" id="update-text">the ambient brain now has moods, a steady to wild control and an eye that opens before each change. the whole mixer is drawn from paper: labels, frames, numbers, mouse, background.</div>
+            </div>
+            <button class="tick" id="tick" title="Tick when you have the new version">
+                <span class="box"><img src="ui/mixer/checkbox.webp" alt="" width="66"><span class="mark">x</span></span>
+                <img src="ui/mixer/updated-note.webp" alt="I have updated the mixer" width="349">
+            </button>
+        </section>
+
+        <section id="noisexp">
+            <img src="ui/noisexp/title.webp" alt="NoiseXP" width="233">
+            <img src="ui/noisexp/desc.webp" alt="is an experimental sound event series, 8 events" width="422">
+            <a href="#" title="Visit the NoiseXP archive"><img src="ui/noisexp/visit-archive.webp" alt="Visit archive" width="288"></a>
+            <div class="row">
+                <img src="ui/noisexp/sunnyside.webp" alt="Sunnyside Nodes, the wrong bicycle" width="366">
+                <a href="#" title="Visit Sunnyside Nodes"><img src="ui/noisexp/visit.webp" alt="Visit" width="82"></a>
+            </div>
+        </section>
+
+        <section id="spaces"><p class="waiting">spaces: waiting for its content from your current site.</p></section>
+        <section id="music"><p class="waiting">music: waiting for its content from your current site.</p></section>
+        <section id="video"><p class="waiting">video: waiting for its content from your current site.</p></section>
+        <section id="about"><p class="waiting">about: waiting for its content from your current site.</p></section>
+        <section id="tools"><p class="waiting">tools: what goes here? (the wrench on your mixer sheet)</p></section>
+    </main>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const rand = (a, b) => a + Math.random() * (b - a);
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // pages: one file, sections switched by the address (#mixer, #noisexp ...)
+        function showPage() {
+            const id = (location.hash || '#home').slice(1), page = $(id) && $(id).tagName === 'SECTION' ? id : 'home';
+            document.querySelectorAll('main > section').forEach(s => s.classList.toggle('here', s.id === page));
+            document.querySelectorAll('nav a').forEach(a => a.classList.toggle('here', a.dataset.page === page));
+            window.scrollTo(0, 0);
+        }
+        window.addEventListener('hashchange', showPage);
+        showPage();
+
+        // frame stacks: similar drawings flicker, jumping to a different one each time
+        function makeStack(el) {
+            const frames = [...el.children];
+            if (!frames.some(f => f.classList.contains('on'))) frames[0].classList.add('on');
+            let i = frames.findIndex(f => f.classList.contains('on')), acc = 0;
+            return {
+                step() { if (frames.length < 2) return; frames[i].classList.remove('on'); i = (i + 1 + Math.floor(Math.random() * (frames.length - 1))) % frames.length; frames[i].classList.add('on'); },
+                run(fps, dt) { if (calm || fps <= 0) return; acc += dt * fps; if (acc >= 1) { acc = 0; this.step(); } },
+            };
+        }
+
+        // the "I have updated the mixer" box (remembered in this browser)
+        const tick = $('tick');
+        try { tick.classList.toggle('on', localStorage.getItem('alhut.updated') === '1'); } catch (e) {}
+        tick.addEventListener('click', () => {
+            tick.classList.toggle('on');
+            try { localStorage.setItem('alhut.updated', tick.classList.contains('on') ? '1' : '0'); } catch (e) {}
+        });
+
+        // background: trees along the bottom, birds crossing (same drawings as the mixer)
+        const TREE = [[139, 182], [133, 179], [94, 161], [154, 135], [143, 125], [110, 119]];
+        const BIRD = [[88, 106], [74, 77], [71, 99], [76, 99], [55, 80], [101, 53]];
+        const loops = [];
+        function frames(prefix, sizes, k) {
+            return sizes.map(([w, h], i) => { const im = new Image(); im.src = `ui/bg/${prefix}${i}.webp`; im.alt = ''; im.width = Math.round(w * k); im.height = Math.round(h * k); return im; });
+        }
+        function buildBg() {
+            const bg = $('bg'), W = innerWidth;
+            bg.querySelectorAll('.bg-tree, .bg-bird').forEach(e => e.remove());
+            loops.length = 0;
+            const n = Math.max(3, Math.round(W / 190));
+            for (let i = 0; i < n; i++) {
+                const el = document.createElement('div');
+                el.className = 'stack bg-tree';
+                frames('tree', TREE, rand(0.75, 1.15)).forEach(im => el.appendChild(im));
+                el.style.left = `${((i + rand(0.15, 0.85)) / n * 100).toFixed(1)}%`;
+                el.style.translate = '-50% 0';
+                el.style.opacity = rand(0.45, 0.85).toFixed(2);
+                bg.appendChild(el);
+                const st = makeStack(el); for (let k = Math.floor(Math.random() * 6); k > 0; k--) st.step();
+                loops.push({ st, fps: rand(1.5, 3) });
+            }
+            for (let i = 0; i < (W < 700 ? 2 : 3); i++) {
+                const el = document.createElement('div'), inner = document.createElement('span');
+                el.className = 'bg-bird' + (Math.random() < 0.4 ? ' back' : '');
+                const dur = rand(50, 120);
+                el.style.setProperty('--dur', `${dur.toFixed(0)}s`);
+                el.style.setProperty('--delay', `${(-Math.random() * dur).toFixed(0)}s`);
+                el.style.top = `${rand(4, 40).toFixed(1)}%`;
+                inner.className = 'stack';
+                frames('bird', BIRD, rand(0.4, 0.75)).forEach(im => inner.appendChild(im));
+                el.appendChild(inner); bg.appendChild(el);
+                loops.push({ st: makeStack(inner), fps: rand(5, 8) });
+            }
+        }
+        // nav icons flicker gently between their two drawings; faster under the mouse
+        const navStacks = [...document.querySelectorAll('nav .flick')].map(el => ({ el, st: makeStack(el), fps: rand(0.8, 1.4) }));
+        let timer = 0, last = 0;
+        function tickAll() {
+            const now = performance.now(), dt = Math.min(0.3, (now - last) / 1000); last = now;
+            loops.forEach(l => l.st.run(l.fps, dt));
+            navStacks.forEach(n => n.st.run(n.el.parentElement.matches(':hover') ? 6 : n.fps, dt));
+        }
+        function run() { clearInterval(timer); timer = 0; if (document.hidden || calm) return; last = performance.now(); timer = setInterval(tickAll, 100); }
+        buildBg(); run();
+        document.addEventListener('visibilitychange', run);
+        let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(buildBg, 400); });
+
+        // hover tips: one quiet lowercase line at the bottom
+        const tip = $('tip'); let tipEl = null;
+        document.addEventListener('pointerover', (e) => {
+            if (e.pointerType === 'touch') return;
+            const el = e.target.closest('[title], [data-tip]');
+            if (!el || el === tipEl) return;
+            if (el.hasAttribute('title')) { el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); }
+            tipEl = el; tip.textContent = el.dataset.tip.toLowerCase(); tip.classList.add('show');
+        });
+        document.addEventListener('pointermove', (e) => { if (tipEl && !tipEl.contains(e.target)) { tipEl = null; tip.classList.remove('show'); } });
+    </script>
+</body>
+</html>
