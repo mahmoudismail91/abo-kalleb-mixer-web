@@ -113,6 +113,20 @@
         .ink-num img.colon { height: 0.75em; margin: 0 0.06em 0.1em; }
         select { cursor: pointer; }
 
+        /* volume = a hand-drawn zigzag stroke: inked up to the handle, faint after it,
+           and the inked part breathes with how loud that layer (or the whole mix) really is */
+        .vol-zig { position: relative; display: block; width: 130px; height: 38px; --v: 0.7; --lv: 1; }
+        .vol-zig::before, .vol-zig::after {
+            content: ''; position: absolute; inset: 2px 0; pointer-events: none;
+            background: var(--zig) center / 100% 100% no-repeat;
+        }
+        .vol-zig::before { opacity: 0.2; }
+        .vol-zig::after {
+            clip-path: inset(0 calc((1 - var(--v)) * 100%) 0 0);
+            transform: scaleY(var(--lv)); transform-origin: 50% 50%; transition: transform 0.06s linear;
+        }
+        .vol-zig input[type="range"] { position: relative; z-index: 1; width: 100%; height: 38px; background: none; }
+        .track .vol-zig, .group .vol-zig { width: 110px; }
         .knob { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 130px; }
         .knob-label { display: flex; align-items: center; gap: 6px; height: 34px; white-space: nowrap; }
         .knob-label img { height: 26px; width: auto; display: block; }
@@ -366,7 +380,7 @@
                     <div class="group-title"><img src="ui/master.webp" alt="Master"></div>
                     <div class="knob">
                         <div class="knob-label"><img src="ui/mastervol.webp" alt="Master Vol" style="height: 24px;"><span class="val" id="val-master">0.70</span></div>
-                        <input type="range" id="sl-master" min="0" max="1" value="0.7" step="0.01">
+                        <span class="vol-zig" id="zig-master" style="--zig: url('ui/vol/z0.webp');"><input type="range" id="sl-master" min="0" max="1" value="0.7" step="0.01"></span>
                     </div>
                     <div class="knob">
                         <div class="knob-label"><img src="ui/reverb.webp" alt="Reverb" style="height: 26px;"><span class="val" id="val-reverb">0.00</span></div>
@@ -404,6 +418,7 @@
                 <li><b>full / slices</b>: slices loop short pieces instead of whole files, like instant samples. <b>Hop</b> makes every slice jump to a new random spot of its file every 1, 2 or 4 loops.</li>
                 <li><b>Sync</b> locks layers to one tempo (the purple ball means it's on). Give files a BPM by putting it in the name (<i>beat_120bpm.wav</i>) or typing it in the layer's BPM box; files without a BPM keep floating freely.</li>
                 <li>The <b>black dot</b> records the live output to a WAV file.</li>
+                <li>Every <b>volume</b> is a drawn zigzag: inked up to the handle, and it breathes with how loud that layer really is.</li>
                 <li>The <b>drawings panel</b> listens to the music: the gold strokes are a level meter, the wavy lines are lows to highs, the blob boils faster and swells with the bass, the dots shimmer with the highs, the four dots jump on hits, and the eye is the ambient brain, watching. Hold the <b>spiral</b> to throw the mix into the reverb, the <b>drips</b> into the delay, the <b>grass</b> for a drive burst (or hold R, D, G). Let go and the effect trails off.</li>
             </ul>
         </details>
@@ -761,6 +776,7 @@
         ['master', 'reverb', 'delay', 'drive'].forEach(id => {
             $(`sl-${id}`).addEventListener('input', (e) => {
                 inkNum($(`val-${id}`), pctText(parseFloat(e.target.value)));
+                if (id === 'master') $('zig-master').style.setProperty('--v', e.target.value);
                 if (id === 'drive') showDrive();
                 applyMaster(id);
             });
@@ -1182,6 +1198,12 @@
             t.panner.connect(t.volGain);
             t.volGain.connect(t.fadeGain);
             t.fadeGain.connect(masterGain);
+            // a tiny ear on each layer, for its volume stroke
+            t.meter = ctx.createAnalyser();
+            t.meter.fftSize = 256;
+            t.meterBuf = new Float32Array(256);
+            t.meterLv = 0;
+            t.fadeGain.connect(t.meter);
 
             t.lfos = [];
             const makeLfo = (periodLo, periodHi, target) => {
@@ -1369,7 +1391,7 @@
                 });
                 t.sources = [];
                 t.lfos.forEach(n => { try { if (n.stop) n.stop(); } catch(e){} try { n.disconnect(); } catch(e){} });
-                [t.filter, t.panner, t.volGain, t.fadeGain].forEach(n => { try { n.disconnect(); } catch(e){} });
+                [t.filter, t.panner, t.volGain, t.fadeGain, t.meter].forEach(n => { try { n.disconnect(); } catch(e){} });
                 t.playBuffer = t._reversed = null;
             };
 
@@ -2005,7 +2027,7 @@
 
                 <div class="knob">
                     <div class="knob-label"><img src="ui/vol.webp" alt="vol" style="height: 22px;"> <span class="val" data-val="vol"></span></div>
-                    <input type="range" data-ctl="vol" min="0" max="1" step="0.01">
+                    <span class="vol-zig"><input type="range" data-ctl="vol" min="0" max="1" step="0.01"></span>
                 </div>
                 <div class="knob">
                     <div class="knob-label"><img src="ui/speed.webp" alt="speed" style="height: 22px;"> <span class="val" data-val="spd"></span></div>
@@ -2020,6 +2042,8 @@
                 <canvas class="strip" title="Click or drag to move the loop slice here"></canvas>
             `;
             row.querySelector('.track-title').textContent = track.file.name;
+            track.zigEl = row.querySelector('.vol-zig');
+            track.zigEl.style.setProperty('--zig', `url('ui/vol/${VOL_STROKES[track.id % VOL_STROKES.length]}.webp')`);
             row.querySelector('.track-name').title = fileKey(track.file);
             track.row = row;
             track.stripEl = row.querySelector('canvas.strip');
@@ -2048,6 +2072,7 @@
             q('[data-ctl="vol"]').addEventListener('input', (e) => {
                 track.baseVol = parseFloat(e.target.value);
                 inkNum(q('[data-val="vol"]'), pctText(track.baseVol));
+                track.zigEl.style.setProperty('--v', track.baseVol);
                 track.applyParams();
             });
             q('[data-ctl="spd"]').addEventListener('input', (e) => {
@@ -2086,6 +2111,7 @@
             r.querySelector('[data-ctl="spd"]').disabled = synced;
             r.querySelector('[data-ctl="pan"]').value = t.basePan;
             inkNum(r.querySelector('[data-val="vol"]'), pctText(t.baseVol));
+            if (t.zigEl) t.zigEl.style.setProperty('--v', t.baseVol);
             inkNum(r.querySelector('[data-val="spd"]'), t.speed.toFixed(2) + (synced ? ' sync' : ''));
             inkNum(r.querySelector('[data-val="pan"]'), panText(t.basePan));
             const bpmInput = r.querySelector('[data-ctl="bpm"]');
@@ -2152,6 +2178,8 @@
         // second). One small analyser on the output drives everything, read about 30 times a second while playing;
         // nothing runs while stopped. Pads throw the mix into reverb, delay or drive while held.
         const FX_KEYS = { r: 'reverb', d: 'delay', g: 'drive' };
+        // every layer gets its own drawn volume stroke (the master has the big one, z0)
+        const VOL_STROKES = ['z11', 'z4', 'z10', 'z5', 'z12', 'z8', 'z7', 'z9', 'z3', 'z6', 'z1', 'z2'];
         const FX_TAIL = { reverb: 3.5, delay: 3, drive: 0.4 };   // seconds the drawing keeps moving after release
         const fx = {
             an: null, data: null, raf: 0, last: 0, acc: 0,
@@ -2272,6 +2300,19 @@
 
             // level meter: the gold strokes light up from the bottom
             const n = Math.round(fx.lv * fxEl.bars.length);
+            // volume strokes breathe with the real loudness: each layer's own, and the whole mix for master
+            const zigM = (0.5 + fx.lv * 0.7).toFixed(2);
+            if (zigM !== fx.zigM) { $('zig-master').style.setProperty('--lv', zigM); fx.zigM = zigM; }
+            activeTracks.forEach(t => {
+                if (!t.zigEl || !t.meter) return;
+                t.meter.getFloatTimeDomainData(t.meterBuf);
+                let e = 0;
+                for (let i = 0; i < t.meterBuf.length; i++) e += t.meterBuf[i] * t.meterBuf[i];
+                const l = clamp((10 * Math.log10(e / t.meterBuf.length + 1e-10) + 48) / 42, 0, 1);
+                t.meterLv += (l - t.meterLv) * (l > t.meterLv ? 0.6 : 0.15);
+                const z = (0.5 + t.meterLv * 0.7).toFixed(2);
+                if (z !== t.zigLv) { t.zigEl.style.setProperty('--lv', z); t.zigLv = z; }
+            });
             if (n !== fx.meterN) { fxEl.bars.forEach((b, i) => b.classList.toggle('lit', i < n)); fx.meterN = n; }
             // spectrum: each wavy line stretches with its band
             fxEl.lines.forEach((l, i) => { l.style.transform = `scaleY(${(0.15 + clamp(fx.bands[i] * 1.5, 0, 0.95)).toFixed(2)})`; });
@@ -2326,6 +2367,8 @@
             fxEl.blob.style.scale = fxEl.bigdots.style.scale = '';
             fxEl.eyes.classList.remove('awake', 'blink');
             fx.lv = fx.low = fx.mid = fx.high = 0;
+            $('zig-master').style.removeProperty('--lv');
+            fx.zigM = '';
             fx.bands = fx.bands.map(() => 0);
         }
 

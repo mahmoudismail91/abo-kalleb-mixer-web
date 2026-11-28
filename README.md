@@ -13,6 +13,7 @@ Everything runs client-side with the Web Audio API. No install, no server, nothi
 
 ## What's new in this update
 
+- **Drawn volume strokes.** Every volume slider is a hand-drawn zigzag: inked up to the handle, faint after it, and the ink breathes with how loud that layer (or the whole mix) really is. Each layer gets its own stroke.
 - **Living drawings.** A panel of hand-drawn frames flickered like loop animations and driven by the music: a level meter, a six-line spectrum, a boiling blob, shimmering dots, hit pulses, and the ambient brain's eye. Three drawings are effect pads you hold: spiral = reverb throw, drips = delay throw, grass = drive burst (keys R, D, G). One small analyser; nothing runs while stopped.
 - **A hand-drawn interface.** Every label, button, frame and slider is scanned from a page I drew by hand (in `ui/`); text without a drawing uses a handwritten font.
 - **An ambient brain.** AMBIENT mode is no longer a fixed timer. It moves through moods (*settling, flowing, gathering, thinning, turning*), each with its own pace, fade lengths, number of layers and darker or brighter filter tide. Its timing is skewed and clustered: a few moves close together, then long still stretches.
