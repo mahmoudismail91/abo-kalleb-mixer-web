@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script>try { if (window.top !== window.self) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Al Hut · Abo Kalleb Mixer</title>
@@ -346,6 +347,11 @@
             .back-btn { top: 8px; left: 8px; }
             #status-label { text-align: left; }
         }
+        /* Inside an embed (itch.io) the frame may forbid scrolling (scrolling="no"), so the body scrolls itself */
+        html.framed { height: 100%; overflow: hidden; }
+        html.framed body { height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: auto;
+            scrollbar-color: #5c1838 transparent; scrollbar-width: thin; }
+        html.framed body > * { flex-shrink: 0; }
     </style>
 </head>
 <body>
